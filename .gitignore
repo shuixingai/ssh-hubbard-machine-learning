@@ -39,3 +39,20 @@ archive/4picture/ssh_dataset_L6_UVplane.npz
 # Julia 编译缓存（若有）
 *.ji
 *.ji.tmp
+
+# ─────────────────────────────────────────────────────────────
+# 2026-10-08 补充：大二进制与一次性产物
+# 原则不变：保留在磁盘、可重算，只是不入 git。
+# ─────────────────────────────────────────────────────────────
+
+# 大 npz（qkm_u2_grid = 329 MB ③ DQAP 态网格；weak5 特征图 = 19 MB）
+qiskit_simulation/qkm_u2_grid.npz
+qiskit_simulation/qkm_featuremap_weak5.npz
+
+# 一次性烟测 / 分阶段临时产物（沿用前导下划线约定）
+_smoke*
+*.stage2.npz
+
+# 后台运行残留
+*.pid
+*.err

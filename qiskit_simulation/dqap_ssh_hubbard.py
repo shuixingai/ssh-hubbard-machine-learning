@@ -27,7 +27,7 @@ Jordan-Wigner conventions:
         → PauliEvolutionGate(XX+YY, time=-w·θ/2)
 
 Reference:
-    Xie, Seki, Shirakawa & Yunoki (2025), arXiv:2504.08543
+    Xie, Seki, Shirakawa & Yunoki (2025), arXiv:2504.07499
 """
 
 import numpy as np
@@ -514,7 +514,7 @@ def compute_energy(params, L, v, w, U, boundary, hamiltonian):
 
 
 def run_vqe(L, v, w, U, boundary, M, hamiltonian, maxiter=2000, verbose=True,
-            x0=None, seed=None):
+            x0=None, seed=None, callback=None, objective=None):
     """Run DQAP-VQE to find the ground state for M layers.
 
     Parameters:
@@ -522,6 +522,19 @@ def run_vqe(L, v, w, U, boundary, M, hamiltonian, maxiter=2000, verbose=True,
             seeded random init in [0, 0.5]. Passing the previous parameter
             point's optimum is a warm start (parameter continuation).
         seed: RNG seed for the random init fallback (reproducibility).
+        callback: Optional callable handed straight to scipy.optimize.minimize
+            as `callback` (L-BFGS-B invokes it as callback(xk) once per
+            iteration). qkm_u2_slice.py uses this to enforce a per-point wall
+            clock cap by raising StopIteration, which scipy turns into a clean
+            halt that still returns the current x/fun. None (the default)
+            passes no callback, i.e. behaviour identical to before.
+        objective: Optional replacement for compute_energy(params, ...) as the
+            scalar cost handed to L-BFGS-B (e.g. the bound .energy method of
+            sector_engine.SectorEngine -- same physics in the compressed
+            (N_up, N_dn) sector, ~1000x faster locally; validated by
+            test_sector_engine_ab.py 23/23 PASS: energies agree to ~6e-13,
+            full-state overlap 1-4e-14, VQE trajectory reproduced).
+            None (the default) keeps the original Qiskit path untouched.
     """
     n_params = 3 * M
     if x0 is None:
@@ -534,13 +547,23 @@ def run_vqe(L, v, w, U, boundary, M, hamiltonian, maxiter=2000, verbose=True,
 
     start = time.time()
 
-    result = minimize(
-        compute_energy,
-        x0,
-        args=(L, v, w, U, boundary, hamiltonian),
-        method='L-BFGS-B',
-        options={'maxiter': maxiter, 'ftol': 1e-12, 'gtol': 1e-08},
-    )
+    if objective is None:
+        result = minimize(
+            compute_energy,
+            x0,
+            args=(L, v, w, U, boundary, hamiltonian),
+            method='L-BFGS-B',
+            options={'maxiter': maxiter, 'ftol': 1e-12, 'gtol': 1e-08},
+            callback=callback,
+        )
+    else:
+        result = minimize(
+            objective,
+            x0,
+            method='L-BFGS-B',
+            options={'maxiter': maxiter, 'ftol': 1e-12, 'gtol': 1e-08},
+            callback=callback,
+        )
 
     elapsed = time.time() - start
     if verbose:

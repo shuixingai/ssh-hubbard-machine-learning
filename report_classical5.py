@@ -147,7 +147,7 @@ def main():
         topo_m.append(X2[:, i][y == 1].mean())
 
     fig, ax = plt.subplots(figsize=(9.6, 4.8))
-    xpos = np.arange(len(names) + 1)                    # 第 6 组 = 整体 5 特征
+    xpos = np.arange(len(names) + 1)                  
     accs_plot = accs + [acc_all * 100]
     ktas_plot = [k * 100 for k in ktas] + [kta_all * 100]
     labels_plot = list(names) + ["整体5特征"]

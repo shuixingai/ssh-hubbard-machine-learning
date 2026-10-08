@@ -64,9 +64,36 @@ class SSHModel:
         On-site Hubbard interaction strength.
     V : float
         Nearest-neighbour Coulomb repulsion.
+    Delta : float
+        On-site **staggered** potential,  H_Δ = Δ Σ_i (−1)^i n_i.
+        This breaks chiral symmetry (it is a σ_z mass term in the Bloch
+        Hamiltonian) and therefore destroys the winding-number protection
+        of the SSH phase.  Δ ≠ 0 is what makes the topological boundary
+        *move* — the intended chiral-symmetry-breaking probe.
+    mu : float
+        On-site **uniform** chemical potential,  H_μ = μ Σ_i n_i.
+        ⚠ At fixed half-filling in the canonical ensemble this is a
+        *spectator* parameter: it shifts every many-body level by exactly
+        μ·N with N = L fixed, so the ground-state **vector** — and hence
+        every observable derived from it (correlation matrix, entanglement
+        spectrum, double occupancy, staggered charge/magnetization, bond
+        alternation, Berry phase) — is **exactly μ-independent**.
+        It is kept for model completeness and for grand-canonical or
+        fixed-filling-fraction extensions (where it does matter); a μ sweep
+        at fixed half-filling produces a grid of identical values.
+    DeltaU : float
+        On-site **staggered** Hubbard interaction,  H_ΔU = ΔU Σ_i (−1)^i
+        n_{i↑} n_{i↓}.  This modulates the *interaction* strength
+        site-by-site (strong on one sublattice, weak on the other) — the
+        interaction analogue of Δ.  Unlike μ it is NOT a spectator: it
+        changes the many-body wave function, and unlike Δ it preserves the
+        single-particle chiral symmetry while breaking the sublattice
+        symmetry of the *interacting* problem.  Useful as an independent
+        knob that reshuffles correlation (Mottness) without moving the
+        non-interacting band structure.
     """
 
-    def __init__(self, L, t1, t2, U, V=0.0):
+    def __init__(self, L, t1, t2, U, V=0.0, Delta=0.0, mu=0.0, DeltaU=0.0):
         if L % 2 != 0:
             raise ValueError("L must be even for half-filling.")
         self.L = L
@@ -74,6 +101,9 @@ class SSHModel:
         self.t2 = t2
         self.U = U
         self.V = V
+        self.Delta = Delta
+        self.mu = mu
+        self.DeltaU = DeltaU
 
         # caches (cleared on parameter change if needed — here immutable)
         self._basis = None
@@ -139,6 +169,33 @@ class SSHModel:
                 ["n|n", V_list],   # n_{↑,i} n_{↓,i+1}
                 ["n|n", V_rev],    # n_{↓,i} n_{↑,i+1}
                 ["|nn", V_list],   # n_{↓,i} n_{↓,i+1}
+            ])
+
+        # On-site staggered potential:  Δ Σ_i (−1)^i (n_{↑,i} + n_{↓,i})
+        #   = Δ Σ_i (−1)^i n_{↑,i}  +  Δ Σ_i (−1)^i n_{↓,i}
+        # Diagonal, one entry per spin species per site.
+        if self.Delta != 0.0:
+            D_list = [[self.Delta * ((-1) ** i), i] for i in range(self.L)]
+            static.extend([
+                ["n|", D_list],    # spin-up  : n_{↑,i}
+                ["|n", D_list],    # spin-down: n_{↓,i}
+            ])
+
+        # On-site uniform chemical potential:  μ Σ_i (n_{↑,i} + n_{↓,i})
+        # (spectator at fixed half-filling — see the class docstring)
+        if self.mu != 0.0:
+            mu_list = [[self.mu, i] for i in range(self.L)]
+            static.extend([
+                ["n|", mu_list],
+                ["|n", mu_list],
+            ])
+
+        # On-site staggered Hubbard interaction:  ΔU Σ_i (−1)^i n_{↑,i} n_{↓,i}
+        # Modulates the interaction strength by sublattice (NOT a spectator).
+        if self.DeltaU != 0.0:
+            DU_list = [[self.DeltaU * ((-1) ** i), i, i] for i in range(self.L)]
+            static.extend([
+                ["n|n", DU_list],   # n_{↑,i} n_{↓,i}
             ])
 
         self._H = hamiltonian(
@@ -855,227 +912,425 @@ def _refined_linspace(vmin, vmax, n, **_):
     return vmin + (vmax - vmin) * y
 
 
+def _norm_range(rng, default_start, default_end):
+    """Normalize a range spec into ``(start, end, n)`` or ``None``.
+
+    Accepts ``None`` (axis off), ``(start, end)``, or ``(start, end, n)``.
+    An axis is treated as **off** when the span is zero (within 1e-12),
+    mirroring the historical ``V_range`` behaviour.
+    """
+    if rng is None:
+        return None
+    if len(rng) == 2:
+        start, end, n = rng[0], rng[1], None
+    elif len(rng) == 3:
+        start, end, n = rng
+    else:
+        raise ValueError(f"range must be None, (start, end) or (start, end, n); got {rng!r}")
+    if abs(end - start) <= 1e-12:
+        return None
+    return (float(start), float(end), n)
+
+
+def _axis_values(rng, n_default, refine):
+    """Build the 1-D sample axis for one swept parameter."""
+    start, end, n = rng
+    n = int(n_default if n is None else n)
+    if refine:
+        return _refined_linspace(start, end, n)
+    return np.linspace(start, end, n)
+
+
+def _staggered_axis_note(delta_vals, t1_vals, t2_vals):
+    """Warnings for the Δ axis vs the accessible (t1, t2) box.
+
+    The bulk gap of the SSH chain with an on-site staggered potential Δ is
+
+        ΔE(k) = 2·sqrt(|t1 + t2·e^{-ik}|² + Δ²)  ≥  2Δ
+
+    so the gap closes only where ``t2 > Δ``, on the band-inversion line
+
+        t1* = sqrt(t2² − Δ²)
+
+    * ``Δ = 0`` → gap closes on the whole ``t1 = t2`` diagonal.
+    * ``Δ > 0`` → the transition line is pushed to ``t1* < t2``; the
+      non-interacting SSH winding number is no longer the physically
+      meaningful invariant, because Δ breaks chiral symmetry.
+    * If ``max(t) ≤ Δ`` the gap never closes: every grid point lies in the
+      *same* trivial band-insulating phase and there is no boundary to learn.
+    """
+    notes = []
+    if delta_vals is None:
+        return notes
+    D_min, D_max = float(np.min(delta_vals)), float(np.max(delta_vals))
+    t1_max, t2_max = float(np.max(t1_vals)), float(np.max(t2_vals))
+    t_hi = max(t1_max, t2_max)
+    if D_max > 0 and t_hi <= D_max:
+        notes.append(
+            f"WARNING Delta_max = {D_max:g} >= max(t) = {t_hi:g}: bulk gap >= 2*Delta > 0 "
+            f"everywhere on this grid -> NO gap closing, NO phase boundary. "
+            f"Need max(t) > Delta (e.g. Delta <= {0.4*t_hi:.3g}, or extend t above {D_max:g})."
+        )
+    elif D_max > 0:
+        notes.append(
+            f"OK Delta in [{D_min:g}, {D_max:g}]: transition line t1* = "
+            f"sqrt(t2^2 - Delta^2) lies inside the box for t2 > Delta "
+            f"(t2 >~ {D_max:g}); the boundary is expected to MOVE with Delta."
+        )
+    return notes
+
+
 def generate_dataset(
     L=6,
     t1_range=(0.25, 4.0),
     t2_range=(0.25, 4.0),
     U_range=(0.0, 4.0),
-    V_range=None,       # e.g. (0.0, 2.5) — None → no V sweep, V=0
+    V_range=None,
+    Delta_range=None,
+    mu_range=None,
+    DeltaU_range=None,
     n_t1=16,
     n_t2=16,
     n_U=9,
     n_V=11,
+    n_Delta=9,
+    n_mu=5,
+    n_DeltaU=9,
     n_eig_save=20,
-    n_theta=41,         # number of θ points for SP Zak phase
+    n_theta=41,
     refine_boundary=True,
+    compute_labels=True,
     save_path=None,
     verbose=True,
+    stream_threshold_gib=1.5,
 ):
-    """Sweep t1, t2, U (and optionally V) and compute observables.
+    """Sweep t1, t2, U (and optionally V, Delta, mu) and compute observables.
+
+    Grid order — the LAST swept axis is the fastest-varying.  If ``V_range``
+    is active the shape is ``(n_t1, n_t2, n_U, n_V, n_Delta?, n_mu?)``
+    (this preserves the historical ``(..., n_U, n_V)`` layout).
 
     Parameters
     ----------
     L : int
         System size (even).
-    t1_range : (float, float)
-        (min, max) for t1.
-    t2_range : (float, float)
-        (min, max) for t2.
+    t1_range, t2_range : (float, float)
+        (min, max) for the two hoppings.
     U_range : (float, float)
-        (min, max) for U.
-    V_range : (float, float) or None
-        (min, max) for V.  If None, V is not swept (fixed at 0).
-    n_t1, n_t2, n_U, n_V : int
-        Number of grid points along each axis.
+        (min, max) for the on-site Hubbard U.
+    V_range : None or (float, float) or (float, float, int)
+        Nearest-neighbour Coulomb repulsion.  ``None`` or a zero span -> not
+        swept (fixed at 0).  A 3-tuple overrides ``n_V``.
+    Delta_range : None or (float, float) or (float, float, int)
+        On-site **staggered** potential,  H_Delta = Delta * sum_i (-1)^i n_i.
+        This is the chiral-symmetry-breaking probe: with Delta != 0 the bulk
+        gap closes on ``t1* = sqrt(t2^2 - Delta^2)`` **only for t2 > Delta``,
+        so the topological boundary moves and (for t1 > Delta) a real
+        interaction-induced transition becomes accessible.
+        ``None`` -> not swept (fixed at 0).
+    mu_range : None or (float, float) or (float, float, int)
+        On-site **uniform** chemical potential,  H_mu = mu * sum_i n_i.
+        WARNING: at fixed half-filling in the canonical ensemble this is a
+        SPECTATOR — it shifts all levels by mu*N with N = L fixed, so the
+        ground-state vector equals the mu = 0 one and EVERY observable in
+        this dataset is exactly mu-independent.  Sweeping it produces a grid
+        of duplicated values; it is provided for model completeness and for
+        future fixed-filling-fraction / grand-canonical extensions.
+        ``None`` -> not swept (fixed at 0).
+    DeltaU_range : None or (float, float) or (float, float, int)
+        On-site **staggered** Hubbard interaction,
+        H_ΔU = ΔU * sum_i (-1)^i n_{i↑} n_{i↓} (interaction modulation by
+        sublattice).  NOT a spectator — it changes the wave function.
+        ``None`` -> not swept (fixed at 0).
+    n_t1, n_t2, n_U, n_V, n_Delta, n_mu, n_DeltaU : int
+        Default grid sizes per axis (2-tuple ranges use these).
     n_eig_save : int
-        Number of lowest eigenvalues to store in the dataset.
+        Number of lowest eigenvalues stored per point.
     n_theta : int
-        Number of θ points for the single-particle Zak phase.
-        31–41 is sufficient for L=6–12 away from the gap-closing point.
+        Number of theta points for the single-particle Zak phase.
     refine_boundary : bool
-        If True, use a non-uniform grid denser near the t₁ = t₂ diagonal
-        (where the topological phase transition occurs).  Keeps the same
-        total number of points, but concentrates them in the physically
-        interesting region.
+        If True, use a non-uniform (arcsine) grid denser near the centre of
+        each t range, where the phase boundary sits.
+    compute_labels : bool
+        If False, skip the single-particle Zak phase and the winding number
+        (the two expensive per-point calls, plus they are physically wrong
+        once Delta != 0).  Use this for fast smoke tests — the feature fields
+        are still all computed.  The skipped fields are written as NaN / 0.
     save_path : str or None
-        If given, save the dataset to this .npz file.
+        Output .npz path.  Required when the dataset is large enough to
+        trigger streaming.
     verbose : bool
-        Print progress.
+        Print grid info, progress and diagnostics.
+    stream_threshold_gib : float
+        If the estimated in-memory size exceeds this, write the dataset to
+        disk incrementally (one point at a time) instead of accumulating
+        all points in RAM first.
 
     Returns
     -------
     data : dict
-        Keys: t1_arr, t2_arr, U_arr, energies, spectra, corr_matrices,
-              ent_spectra, double_occupancy, staggered_charge,
-              bond_alternation, zak_phase, zak_overlap_min, zak_min_gap,
-              winding_number, L, n_eig_save.
-        Plus V_arr when V is swept.
+        The saved arrays.  With streaming this holds only the axis arrays,
+        because the grids were written straight to disk.
     """
-    # ── parameter grid ───────────────────────────────────────────────
-    if refine_boundary:
-        t1_vals = _refined_linspace(*t1_range, n_t1)
-        t2_vals = _refined_linspace(*t2_range, n_t2)
-    else:
-        t1_vals = np.linspace(*t1_range, n_t1)
-        t2_vals = np.linspace(*t2_range, n_t2)
-    U_vals  = np.linspace(*U_range, n_U)
+    # ── resolve the swept axes ───────────────────────────────────────
+    rng_V = _norm_range(V_range, 0.0, 0.0)
+    rng_D = _norm_range(Delta_range, 0.0, 0.0)
+    rng_m = _norm_range(mu_range, 0.0, 0.0)
+    rng_DU = _norm_range(DeltaU_range, 0.0, 0.0)
 
-    sweep_V = V_range is not None
-    if sweep_V:
-        V_vals = np.linspace(*V_range, n_V)
-        n_total = n_t1 * n_t2 * n_U * n_V
-        grid_desc = f"{n_t1}×{n_t2}×{n_U}×{n_V} = {n_total}"
-    else:
-        n_total = n_t1 * n_t2 * n_U
-        grid_desc = f"{n_t1}×{n_t2}×{n_U} = {n_total}"
+    t1_vals = (_refined_linspace(*t1_range, n_t1) if refine_boundary
+               else np.linspace(*t1_range, n_t1))
+    t2_vals = (_refined_linspace(*t2_range, n_t2) if refine_boundary
+               else np.linspace(*t2_range, n_t2))
+    U_vals = np.linspace(*U_range, n_U)
+    V_vals = _axis_values(rng_V, n_V, refine_boundary) if rng_V else None
+    D_vals = _axis_values(rng_D, n_Delta, refine_boundary) if rng_D else None
+    mu_vals = _axis_values(rng_m, n_mu, refine_boundary) if rng_m else None
+    DU_vals = _axis_values(rng_DU, n_DeltaU, refine_boundary) if rng_DU else None
+
+    axes = [("t1", t1_vals), ("t2", t2_vals), ("U", U_vals)]
+    if V_vals is not None:
+        axes.append(("V", V_vals))
+    if D_vals is not None:
+        axes.append(("Delta", D_vals))
+    if mu_vals is not None:
+        axes.append(("mu", mu_vals))
+    if DU_vals is not None:
+        axes.append(("DeltaU", DU_vals))
+    shape = tuple(len(v) for _, v in axes)
+    n_total = int(np.prod(shape))
 
     if verbose:
-        print(f"Grid: {grid_desc} points")
-        print(f"  t1 ∈ [{t1_range[0]}, {t1_range[1]}],  n = {n_t1}")
-        print(f"  t2 ∈ [{t2_range[0]}, {t2_range[1]}],  n = {n_t2}")
-        print(f"  U  ∈ [{U_range[0]}, {U_range[1]}],   n = {n_U}")
-        if sweep_V:
-            print(f"  V  ∈ [{V_range[0]}, {V_range[1]}],   n = {n_V}")
-        print(f"  L  = {L}   (half-filling)\n")
+        print(f"Grid: {' x '.join(f'{k}={n}' for k, n in zip([a for a, _ in axes], shape))}"
+              f" = {n_total} points")
+        for name, vals in axes:
+            print(f"  {name:5s} in [{vals[0]:g}, {vals[-1]:g}],  n = {len(vals)}")
+        print(f"  L = {L}  (half-filling, OBC)")
 
-    # ── pre-build shared basis & correlation operators ───────────────
-    # (these are independent of t1, t2, U — same for all grid points)
-    basis_proto = SSHModel(L, 1.0, 1.0, 0.0)   # dummy parameter — only for basis
-    N_up = L // 2
-    N_down = L // 2
-    basis = spinful_fermion_basis_1d(L, Nf=(N_up, N_down))
+    # ── physics diagnostics on the declared grid ─────────────────────
+    warns = _staggered_axis_note(D_vals, t1_vals, t2_vals)
+    if V_vals is None:
+        warns.append("V not swept (V=0)")
+    if (D_vals is not None) and (D_vals.max() > 0 or D_vals.min() < 0):
+        warns.append(
+            "Delta is swept: the non-interacting SSH winding number "
+            "(sign(t2-t1)) is NOT the physical invariant once Delta != 0 "
+            "(chiral symmetry is broken). The 'winding_number' field is kept "
+            "as a reference only.")
+    if mu_vals is not None:
+        warns.append(
+            "mu is swept but the ensemble is canonical at fixed half-filling: "
+            "every observable is exactly mu-independent.")
+    if DU_vals is not None:
+        warns.append(
+            "DeltaU is swept (staggered Hubbard term): the canonical half-filling "
+            "sector is still N = L, but the term breaks particle-hole symmetry "
+            "AND modulates correlations by sublattice, so the ground state does "
+            "change with DeltaU.")
+    if verbose:
+        for w in warns:
+            print(f"  [{w}]")
+
+    # ── pre-build shared basis and correlation operators ─────────────
+    basis = spinful_fermion_basis_1d(L, Nf=(L // 2, L // 2))
+    basis_proto = SSHModel(L, 1.0, 1.0, 0.0)
     basis_proto._basis = basis
     basis_proto._build_corr_ops()
-    ref_ops = basis_proto._corr_ops   # cached (list of lists)
+    ref_ops = basis_proto._corr_ops
 
-    # Pre-build entanglement-spectrum mapping (basis-dependent only)
-    # We pass the model's pre-computed basis to the method logic later.
+    # ── estimated memory ─────────────────────────────────────────────
+    per_point = (8 * (1 + n_eig_save + L * L + n_eig_save + L + 4)
+                 + n_eig_save + L * L)
+    est_gib = n_total * per_point / 1024 ** 3
+    streaming = est_gib > float(stream_threshold_gib)
+    if streaming and save_path is None:
+        raise ValueError(
+            f"Dataset needs ~{est_gib:.2f} GiB in RAM, above "
+            f"stream_threshold_gib={stream_threshold_gib}. Provide save_path "
+            f"to enable incremental (streaming) writing, or raise the threshold.")
 
-    # ── allocate ─────────────────────────────────────────────────────
-    energies = np.empty(n_total, dtype=np.float64)
-    spectra  = np.empty((n_total, n_eig_save), dtype=np.float64)
-    corr_mat = np.empty((n_total, L, L), dtype=np.float64)
-    ent_spec_arr = np.empty((n_total, n_eig_save), dtype=np.float64)
-    double_occ_arr = np.empty((n_total, L), dtype=np.float64)
-    stag_chg_arr = np.empty(n_total, dtype=np.float64)
-    stag_mag_sq_arr = np.empty(n_total, dtype=np.float64)
-    bond_alt_arr = np.empty(n_total, dtype=np.float64)
-    zak_phase_arr = np.empty(n_total, dtype=np.float64)
-    zak_overlap_arr = np.empty(n_total, dtype=np.float64)
-    zak_min_gap_arr = np.empty(n_total, dtype=np.float64)
-    winding_arr = np.empty(n_total, dtype=np.int8)
-
-    # ── loop ─────────────────────────────────────────────────────────
-    t0 = time.perf_counter()
-    idx = 0
-    param_iter = product(
-        t1_vals, t2_vals, U_vals,
-        V_vals if sweep_V else [0.0],
-    )
-    for t1, t2, U_val, V_val in param_iter:
-        # Build model and share cached basis + corr ops
-        model = SSHModel(L, t1, t2, U_val, V=V_val)
-        model._basis = basis
-        model._corr_ops = ref_ops
-        model.build_hamiltonian()
-
-        # Ground state
-        energy, gs = model.get_ground_state()
-        energies[idx] = energy
-
-        # Spectrum
-        spec = model.get_spectrum(n_eig_save)
-        spectra[idx] = spec
-
-        # Correlation matrix (use pre-built corr ops + gs)
+    def _compute(model, gs):
         corr, _ = model.get_correlation_matrix(gs)
-        corr_mat[idx] = corr
-
-        # Entanglement spectrum via Schmidt decomposition
         _, ent_spec = model.get_entanglement_spectrum(gs, n_max=n_eig_save)
-        ent_spec_arr[idx] = ent_spec
+        if compute_labels:
+            # NOTE: compute_sp_zak_phase uses the HOPPING-ONLY L x L matrix,
+            # so it is blind to Delta (and to mu).  With Delta != 0 the field
+            # below does NOT give the physical boundary.  The many-body
+            # Z2 charge Berry phase (plan B) is the label to use instead.
+            zak, zak_info = model.compute_sp_zak_phase(n_theta=n_theta, verbose=False)
+            W, _ = model.compute_winding_number()
+        else:
+            zak, zak_info, W = np.nan, {"overlap_min": np.nan, "min_gap": np.nan}, 0
+        return dict(
+            spectra=model.get_spectrum(n_eig_save),
+            corr_matrices=corr,
+            ent_spectra=ent_spec,
+            double_occupancy=model.get_double_occupancy(gs),
+            staggered_charge=model.get_staggered_charge_density(corr_matrix=corr),
+            staggered_mag_sq=model.get_staggered_magnetization_squared(gs),
+            bond_alternation=model.get_bond_order_alternation(corr_matrix=corr),
+            total_occupancy=float(np.trace(corr).real),
+            zak_phase=zak,
+            zak_overlap_min=zak_info["overlap_min"],
+            zak_min_gap=zak_info["min_gap"],
+            winding_number=W,
+        )
 
-        # Double occupancy
-        D = model.get_double_occupancy(gs)
-        double_occ_arr[idx] = D
+    npz_kwargs = dict(L=L, n_eig_save=n_eig_save, t1_arr=t1_vals,
+                      t2_arr=t2_vals, U_arr=U_vals)
+    if V_vals is not None:
+        npz_kwargs["V_arr"] = V_vals
+    if D_vals is not None:
+        npz_kwargs["Delta_arr"] = D_vals
+    if mu_vals is not None:
+        npz_kwargs["mu_arr"] = mu_vals
+    if DU_vals is not None:
+        npz_kwargs["DeltaU_arr"] = DU_vals
+    npz_kwargs["grid_shape"] = np.asarray(shape, dtype=np.int64)
 
-        # Staggered charge density  δn  (from corr diagonal)
-        stag_chg_arr[idx] = model.get_staggered_charge_density(corr_matrix=corr)
+    t0 = time.perf_counter()
 
-        # Staggered magnetization squared  ⟨m_s²⟩  (SDW indicator)
-        stag_mag_sq_arr[idx] = model.get_staggered_magnetization_squared(gs)
+    if not streaming:
+        # ── in-memory path (fast; small/none sweeps of Delta, mu) ────
+        spectra = np.empty((n_total, n_eig_save))
+        ener = np.empty(n_total)
+        corr_mat = np.empty((n_total, L, L))
+        ent_spec = np.empty((n_total, n_eig_save))
+        docc = np.empty((n_total, L))
+        stag_chg = np.empty(n_total)
+        stag_mag = np.empty(n_total)
+        bond_alt = np.empty(n_total)
+        zak_a = np.empty(n_total)
+        zak_ov = np.empty(n_total)
+        zak_gp = np.empty(n_total)
+        wind = np.empty(n_total, dtype=np.int8)
+        occ_tot = np.empty(n_total)
 
-        # Bond-order alternation  δB  (from corr off-diagonal)
-        bond_alt_arr[idx] = model.get_bond_order_alternation(corr_matrix=corr)
+        idx = 0
+        for combo in product(*[v for _, v in axes]):
+            p = dict(zip([a for a, _ in axes], combo))
+            model = SSHModel(L, p["t1"], p["t2"], p["U"], V=p.get("V", 0.0),
+                             Delta=p.get("Delta", 0.0), mu=p.get("mu", 0.0),
+                             DeltaU=p.get("DeltaU", 0.0))
+            model._basis = basis
+            model._corr_ops = ref_ops
+            model.build_hamiltonian()
+            energy, gs = model.get_ground_state()
+            v = _compute(model, gs)
+            ener[idx] = energy
+            spectra[idx] = v["spectra"]
+            corr_mat[idx] = v["corr_matrices"]
+            ent_spec[idx] = v["ent_spectra"]
+            docc[idx] = v["double_occupancy"]
+            stag_chg[idx] = v["staggered_charge"]
+            stag_mag[idx] = v["staggered_mag_sq"]
+            bond_alt[idx] = v["bond_alternation"]
+            zak_a[idx] = v["zak_phase"]
+            zak_ov[idx] = v["zak_overlap_min"]
+            zak_gp[idx] = v["zak_min_gap"]
+            wind[idx] = v["winding_number"]
+            occ_tot[idx] = v["total_occupancy"]
+            idx += 1
+            if verbose and (idx % 50 == 0 or idx == n_total):
+                el = time.perf_counter() - t0
+                print(f"  [{idx:5d}/{n_total}] {idx/n_total*100:5.1f}%  "
+                      f"elapsed {el:.1f}s  ETA {el/idx*(n_total-idx):.1f}s")
 
-        # ── Topological labels ──────────────────────────────────────────
-        zak, zak_info = model.compute_sp_zak_phase(n_theta=n_theta, verbose=False)
-        zak_phase_arr[idx] = zak
-        zak_overlap_arr[idx] = zak_info['overlap_min']
-        zak_min_gap_arr[idx] = zak_info['min_gap']
-
-        W, _ = model.compute_winding_number()
-        winding_arr[idx] = W
-
-        idx += 1
-        if verbose and (idx % 50 == 0 or idx == n_total):
-            elapsed = time.perf_counter() - t0
-            pct = idx / n_total * 100
-            eta = elapsed / idx * (n_total - idx)
-            print(
-                f"  [{idx:5d}/{n_total}]  {pct:5.1f}%  "
-                f"elapsed {elapsed:.1f}s  ETA {eta:.1f}s"
-            )
-
-    # ── reshape to grids ─────────────────────────────────────────────
-    if sweep_V:
-        shape = (n_t1, n_t2, n_U, n_V)
+        data = dict(
+            energies=ener.reshape(shape),
+            spectra=spectra.reshape((*shape, n_eig_save)),
+            corr_matrices=corr_mat.reshape((*shape, L, L)),
+            ent_spectra=ent_spec.reshape((*shape, n_eig_save)),
+            double_occupancy=docc.reshape((*shape, L)),
+            staggered_charge=stag_chg.reshape(shape),
+            staggered_mag_sq=stag_mag.reshape(shape),
+            bond_alternation=bond_alt.reshape(shape),
+            total_occupancy=occ_tot.reshape(shape),
+            zak_phase=zak_a.reshape(shape),
+            zak_overlap_min=zak_ov.reshape(shape),
+            zak_min_gap=zak_gp.reshape(shape),
+            winding_number=wind.reshape(shape),
+        )
+        data.update(npz_kwargs)
+        if save_path is not None:
+            np.savez(save_path, **data)
+            if verbose:
+                print(f"\n✓ Dataset saved -> {save_path}  ({est_gib:.2f} GiB)")
     else:
-        shape = (n_t1, n_t2, n_U)
-    energy_grid = energies.reshape(shape)
-    spectra_grid = spectra.reshape((*shape, n_eig_save))
-    corr_grid = corr_mat.reshape((*shape, L, L))
-    ent_spec_grid = ent_spec_arr.reshape((*shape, n_eig_save))
-    double_occ_grid = double_occ_arr.reshape((*shape, L))
-    stag_chg_grid = stag_chg_arr.reshape(shape)
-    stag_mag_sq_grid = stag_mag_sq_arr.reshape(shape)
-    bond_alt_grid = bond_alt_arr.reshape(shape)
-    zak_phase_grid = zak_phase_arr.reshape(shape)
-    zak_overlap_grid = zak_overlap_arr.reshape(shape)
-    zak_min_gap_grid = zak_min_gap_arr.reshape(shape)
-    winding_grid = winding_arr.reshape(shape)
-
-    data = {
-        "t1_arr": t1_vals,
-        "t2_arr": t2_vals,
-        "U_arr": U_vals,
-        "energies": energy_grid,
-        "spectra": spectra_grid,
-        "corr_matrices": corr_grid,
-        "ent_spectra": ent_spec_grid,
-        "double_occupancy": double_occ_grid,
-        "staggered_charge": stag_chg_grid,
-        "staggered_mag_sq": stag_mag_sq_grid,
-        "bond_alternation": bond_alt_grid,
-        "zak_phase": zak_phase_grid,
-        "zak_overlap_min": zak_overlap_grid,
-        "zak_min_gap": zak_min_gap_grid,
-        "winding_number": winding_grid,
-        "L": L,
-        "n_eig_save": n_eig_save,
-    }
-    if sweep_V:
-        data["V_arr"] = V_vals
-
-    # ── save ─────────────────────────────────────────────────────────
-    if save_path is not None:
-        np.savez(save_path, **data)
+        # ── streaming path (large grids: constant RAM) ───────────────
         if verbose:
-            print(f"\n✓ Dataset saved → {save_path}")
+            print(f"  Estimated in-RAM size {est_gib:.2f} GiB > "
+                  f"{stream_threshold_gib} GiB -> streaming to disk")
+        grid_spec = [
+            ("energies", (), np.float64),
+            ("spectra", (n_eig_save,), np.float64),
+            ("corr_matrices", (L, L), np.float64),
+            ("ent_spectra", (n_eig_save,), np.float64),
+            ("double_occupancy", (L,), np.float64),
+            ("staggered_charge", (), np.float64),
+            ("staggered_mag_sq", (), np.float64),
+            ("bond_alternation", (), np.float64),
+            ("total_occupancy", (), np.float64),
+            ("zak_phase", (), np.float64),
+            ("zak_overlap_min", (), np.float64),
+            ("zak_min_gap", (), np.float64),
+            ("winding_number", (), np.int8),
+        ]
+        writers = {name: open(f"{save_path}.{name}.npy", "wb+")
+                   for name, _, _ in grid_spec}
+        dtypes = {name: dt for name, _, dt in grid_spec}
+        file_handles = list(writers.values())
+        try:
+            for name, tail, dt in grid_spec:
+                np.lib.format.write_array_header_1_0(
+                    writers[name], {"descr": np.lib.format.dtype_to_descr(dt),
+                                    "fortran_order": False, "shape": (*shape, *tail)})
+            idx = 0
+            for combo in product(*[v for _, v in axes]):
+                p = dict(zip([a for a, _ in axes], combo))
+                model = SSHModel(L, p["t1"], p["t2"], p["U"], V=p.get("V", 0.0),
+                                 Delta=p.get("Delta", 0.0), mu=p.get("mu", 0.0),
+                                 DeltaU=p.get("DeltaU", 0.0))
+                model._basis = basis
+                model._corr_ops = ref_ops
+                model.build_hamiltonian()
+                energy, gs = model.get_ground_state()
+                v = _compute(model, gs)
+                vals = {"energies": energy, **v}
+                for name, _, _ in grid_spec:
+                    writers[name].write(
+                        np.ascontiguousarray(np.asarray(vals[name],
+                                                        dtype=dtypes[name])).tobytes())
+                idx += 1
+                if verbose and (idx % 50 == 0 or idx == n_total):
+                    el = time.perf_counter() - t0
+                    print(f"  [{idx:5d}/{n_total}] {idx/n_total*100:5.1f}%  "
+                          f"elapsed {el:.1f}s  ETA {el/idx*(n_total-idx):.1f}s")
+        finally:
+            for fh in file_handles:
+                fh.close()
 
-    elapsed = time.perf_counter() - t0
+        # assemble the .npz from the .npy members and clean up
+        arrays = {name: np.load(f"{save_path}.{name}.npy", mmap_mode="r")
+                  for name, _, _ in grid_spec}
+        np.savez(save_path, **{**npz_kwargs, **arrays})
+        for name, _, _ in grid_spec:
+            try:
+                os.remove(f"{save_path}.{name}.npy")
+            except OSError:
+                pass
+        if verbose:
+            print(f"\n✓ Dataset saved (streamed) -> {save_path}")
+
+        data = dict(npz_kwargs)
+
     if verbose:
-        print(f"  Total time: {elapsed:.1f}s  ({elapsed/n_total:.3f}s/point)")
+        el = time.perf_counter() - t0
+        print(f"  Total time: {el:.1f}s  ({el/max(n_total,1):.4f}s/point)")
+        if not streaming:
+            mg = data["zak_min_gap"]
+            ngap = int((mg < 1e-3).sum())
+            print(f"  Gap-closing points (zak_min_gap < 1e-3): {ngap}/{n_total}")
 
     return data
 
@@ -1093,6 +1348,12 @@ if __name__ == "__main__":
     parser.add_argument("--t2", type=float, default=0.8, help="Even-bond hopping")
     parser.add_argument("--U", type=float, default=2.0, help="Hubbard interaction")
     parser.add_argument("--V", type=float, default=0.0, help="Nearest-neighbour Coulomb repulsion")
+    parser.add_argument("--Delta", type=float, default=0.0,
+                        help="On-site staggered potential (breaks chiral symmetry)")
+    parser.add_argument("--mu", type=float, default=0.0,
+                        help="On-site uniform chemical potential (spectator at fixed half-filling)")
+    parser.add_argument("--DeltaU", type=float, default=0.0,
+                        help="On-site staggered Hubbard interaction (modulates U by sublattice)")
     parser.add_argument("--spectrum", action="store_true", help="Print low-lying spectrum")
     parser.add_argument("--corr", action="store_true", help="Print correlation matrix")
     parser.add_argument("--dataset", action="store_true", help="Generate full dataset")
@@ -1102,10 +1363,35 @@ if __name__ == "__main__":
     parser.add_argument("--n-U", type=int, default=9)
     parser.add_argument("--n-V", type=int, default=11,
                         help="Number of V grid points (only for --dataset)")
+    parser.add_argument("--n-Delta", type=int, default=9,
+                        help="Number of Delta grid points")
+    parser.add_argument("--n-mu", type=int, default=5,
+                        help="Number of mu grid points")
+    parser.add_argument("--n-DeltaU", type=int, default=9,
+                        help="Number of DeltaU (staggered Hubbard) grid points")
     parser.add_argument("--V-start", type=float, default=0.0,
                         help="V sweep start (default 0; set --V-end > 0 to enable sweep)")
     parser.add_argument("--V-end", type=float, default=0.0,
                         help="V sweep end (default 0 = no sweep)")
+    parser.add_argument("--Delta-start", type=float, default=0.0,
+                        help="Delta sweep start (default 0 = no sweep)")
+    parser.add_argument("--Delta-end", type=float, default=0.0,
+                        help="Delta sweep end")
+    parser.add_argument("--mu-start", type=float, default=0.0,
+                        help="mu sweep start (default 0 = no sweep)")
+    parser.add_argument("--mu-end", type=float, default=0.0,
+                        help="mu sweep end")
+    parser.add_argument("--DeltaU-start", type=float, default=0.0,
+                        help="DeltaU sweep start (default 0 = no sweep)")
+    parser.add_argument("--DeltaU-end", type=float, default=0.0,
+                        help="DeltaU sweep end")
+    parser.add_argument("--labels", choices=["on", "off"], default="on",
+                        help="Compute the single-particle Zak phase / winding number "
+                             "(off = faster; also they are invalid once Delta != 0)")
+    parser.add_argument("--uniform-t", action="store_true",
+                        help="Use a uniform t1/t2 grid instead of the arcsine-refined one")
+    parser.add_argument("--stream-threshold-gib", type=float, default=1.5,
+                        help="Above this estimated RAM use, write the dataset incrementally")
     parser.add_argument("--t1-start", type=float, default=0.25,
                         help="t1 sweep start (dataset mode)")
     parser.add_argument("--t1-end", type=float, default=4.0,
@@ -1131,24 +1417,50 @@ if __name__ == "__main__":
             if abs(args.V_end - args.V_start) > 1e-12
             else None
         )
+        Delta_range = (
+            (args.Delta_start, args.Delta_end)
+            if abs(args.Delta_end - args.Delta_start) > 1e-12
+            else None
+        )
+        mu_range = (
+            (args.mu_start, args.mu_end)
+            if abs(args.mu_end - args.mu_start) > 1e-12
+            else None
+        )
+        DeltaU_range = (
+            (args.DeltaU_start, args.DeltaU_end)
+            if abs(args.DeltaU_end - args.DeltaU_start) > 1e-12
+            else None
+        )
         generate_dataset(
             L=args.L,
             t1_range=(args.t1_start, args.t1_end),
             t2_range=(args.t2_start, args.t2_end),
             U_range=(args.U_start, args.U_end),
             V_range=V_range,
+            Delta_range=Delta_range,
+            mu_range=mu_range,
+            DeltaU_range=DeltaU_range,
             n_t1=args.n_t1,
             n_t2=args.n_t2,
             n_U=args.n_U,
             n_V=args.n_V,
+            n_Delta=args.n_Delta,
+            n_mu=args.n_mu,
+            n_DeltaU=args.n_DeltaU,
+            refine_boundary=not args.uniform_t,
+            compute_labels=(args.labels == "on"),
             save_path=save,
             verbose=True,
+            stream_threshold_gib=args.stream_threshold_gib,
         )
     else:
         # ── single-point demo ────────────────────────────────────────
-        model = SSHModel(args.L, args.t1, args.t2, args.U, V=args.V)
+        model = SSHModel(args.L, args.t1, args.t2, args.U, V=args.V,
+                         Delta=args.Delta, mu=args.mu, DeltaU=args.DeltaU)
         print(f"SSH model:  L={args.L}  t1={args.t1}  t2={args.t2}"
-              f"  U={args.U}  V={args.V}")
+              f"  U={args.U}  V={args.V}  Delta={args.Delta}  mu={args.mu}"
+              f"  DeltaU={args.DeltaU}")
         print(f"  Basis size = {model._build_basis().Ns}")
         E0, gs = model.get_ground_state()
         print(f"  Ground-state energy E₀ = {E0:.10f}")

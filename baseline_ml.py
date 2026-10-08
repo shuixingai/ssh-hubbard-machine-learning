@@ -23,6 +23,16 @@ SSH-Hubbard 经典 baseline —— QKM 的经典参照（memory: gap4-classical-
   ent8       前 8 个纠缠谱 level——完整信息上界对照（=100%）
   classical5 5 个多体标量（gap4/ee/dimer/s_occ/lam_half）→ RBF-SVM + KTA 诊断
              ——经典栏多特征定案（memory §三栏结构：经典侧给足特征，上界参照）
+  egaps      4 个物理能量缝（en1..en4 = E1−E0 … E4−E3，spectra 前 4 层能隙）
+  classical9 classical5 + egaps（9 特征）——经典5 之上加"能量缝"额外部分
+
+损失轴（每次运行都跑，2026-09-17 新增）：
+  同一 X / 同一 5-fold / 同一标准化纪律下并列 RBF-SVM（hinge + max-margin）与
+  KRR（平方损失，闭式解 a=(K+αI)^{-1}y 后取阈值）。**同核、同 fold、只换损失**
+  → "天花板是不是 SVM-specific"的直接对照；逐特征诊断表也加一列 KRR acc。
+  副产物：KRR 无 SMO / max_iter 收敛问题（本项目已记录的两个伤口：经典未调参
+  伪影 88.65 vs 90.8；poly 核 γ 2-8 时核值爆到 ~6.8e4 致 libsvm 不收敛）。
+  注意 KRR 会**在调坏时制造假的量子优势**（88.65 伪影的镜像）——α/γ 必须折内 CV 选。
 
 用法：
     python baseline_ml.py --feat gap4          # 复现 69.5% 栏
@@ -48,8 +58,9 @@ from sklearn.preprocessing import StandardScaler
 
 # 共享 kernel/SVM 层（同目录，两个入口文件共用）
 from kernel_ml_utils import (
-    binom_ci, kta, psd_min_eig, rbf_matrix,
-    run_cv_rbf, shuffle_null, tune_cv_rbf,
+    ALPHA_GRID, binom_ci, kta, psd_min_eig, rbf_matrix,
+    run_cv_krr_rbf, run_cv_rbf, shuffle_null,
+    tune_cv_krr_rbf, tune_cv_rbf,
 )
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -68,6 +79,16 @@ FEATURE_NOTES_5 = [
     "bond alternation δB（dimerization / 边缘态指示）",
     "corr 矩阵自然轨道占据熵（=EE via corr matrix，U 指纹）",
     "min|λ−0.5| corr 本征值贴近 1/2（边缘模分数占据，替代恒定的密度 IPR）",
+]
+
+# 物理能量缝（spectra = 前 20 层低能物理本征值，ssh_model.get_spectrum 产物，
+# npz 已带 → 能隙 = 相邻本征值差，纯代数，无需重跑 ED）
+FEATURE_NAMES_EN = ["en1", "en2", "en3", "en4"]
+FEATURE_NOTES_EN = [
+    "能量首缝 E1−E0（记忆：全 U 鲁棒 ~95%，最强判别）",
+    "能量缝 E2−E1",
+    "能量缝 E3−E2",
+    "能量缝 E4−E3（随 U 崩塌 93.6→53.2，U 指纹）",
 ]
 
 
@@ -120,6 +141,19 @@ def build_features_grid(feat):
     return X_grid, list(FEATURE_NAMES_5)
 
 
+def build_features_en(feat):
+    """返回 (13,13,7,4) 物理能量缝网格 + 特征名。spectra 每点存前 20 层低能
+    物理本征值（ssh_model.get_spectrum 产物，npz 已带），能隙 = 相邻本征值差，
+    纯代数——信息早已在 npz，无需重跑 ED。
+    与 build_features_grid 平行（不动共享 5 列契约），经典/量子共用。"""
+    spec = feat["spectra"]
+    X_en = np.stack([spec[..., 1] - spec[..., 0],
+                     spec[..., 2] - spec[..., 1],
+                     spec[..., 3] - spec[..., 2],
+                     spec[..., 4] - spec[..., 3]], axis=-1)
+    return X_en, list(FEATURE_NAMES_EN)
+
+
 def build_features(feat, topo, mode):
     label = topo["label"]            # (13,13,7) int8，唯一标签来源
 
@@ -131,6 +165,19 @@ def build_features(feat, topo, mode):
     elif mode == "classical5":
         X_grid, _ = build_features_grid(feat)
         X_all = X_grid.reshape(-1, 5)
+    elif mode == "egaps":
+        X_en, _ = build_features_en(feat)
+        X_all = X_en.reshape(-1, 4)
+    elif mode == "classical9":
+        X_grid, _ = build_features_grid(feat)
+        X_en, _ = build_features_en(feat)
+        X_all = np.concatenate([X_grid, X_en], axis=-1).reshape(-1, 9)
+    elif mode == "en4":
+        X_en, _ = build_features_en(feat)
+        X_all = X_en.reshape(-1, 4)
+    elif mode == "en234":
+        X_en, _ = build_features_en(feat)
+        X_all = X_en[..., 1:].reshape(-1, 3)
     else:
         raise ValueError(mode)
 
@@ -149,28 +196,33 @@ def build_features(feat, topo, mode):
 
 # ── 逐特征诊断表 ──────────────────────────────────────────────────────
 def print_feature_diagnostics(X, y, names, gamma_best):
-    """逐特征：triv/topo 均值 + KTA + 单特征 RBF-SVM 判别力。"""
-    print("\n  [诊断] 逐特征判别力（经典5栏，全量无监督标准化）")
+    """逐特征：triv/topo 均值 + KTA + 单特征判别力（SVM 与 KRR 并排）。
+    两列同 fold、同全量标准化。协议差异（有意，已在表头注明）：SVM 列固定
+    γ_best、C=1；KRR 列固定 γ_best、α 在 ALPHA_GRID 上 CV 选 —— KRR 没有 C 的
+    等价默认值，不调 α 等于送它一个不公平的弱基线（会伪造"损失轴无关"）。"""
+    print("\n  [诊断] 逐特征判别力（经典多特征栏，全量无监督标准化）")
     sc = StandardScaler().fit(X)
     Xs = sc.transform(X)
     print(f"  {'特征':<8}{'triv均值':>12}{'topo均值':>12}"
-          f"{'KTA':>10}{'单特征acc':>12}")
+          f"{'KTA':>10}{'SVM acc':>11}{'KRR acc':>11}")
     for i, name in enumerate(names):
-        a = Xs[:, i]
-        acc, correct, total, _ = run_cv_rbf(a.reshape(-1, 1), y,
-                                            gamma_best, scale=False)
+        a = Xs[:, i].reshape(-1, 1)
+        acc, correct, total, _ = run_cv_rbf(a, y, gamma_best, scale=False)
+        acc_k, _, _, _, _ = tune_cv_krr_rbf(a, y, gamma_grid=[gamma_best],
+                                            scale=False)
         triv_m = X[:, i][y == 0].mean()
         topo_m = X[:, i][y == 1].mean()
         print(f"  {name:<8}{triv_m:>12.4f}{topo_m:>12.4f}"
-              f"{kta(rbf_matrix(a.reshape(-1,1), gamma=gamma_best), y):>10.4f}"
-              f"{acc*100:>11.1f}%")
+              f"{kta(rbf_matrix(a, gamma=gamma_best), y):>10.4f}"
+              f"{acc*100:>10.1f}%{acc_k*100:>10.1f}%")
 
 
 # ── 主流程 ────────────────────────────────────────────────────────────
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
-    ap.add_argument("--feat", choices=["gap4", "ent8", "classical5"],
-                    default="classical5")
+    ap.add_argument("--feat", choices=["gap4", "ent8", "classical5",
+                                       "egaps", "classical9", "en4","en234"],
+                    default="en4")
     args = ap.parse_args()
     out_npz = OUT_NPZ_TMPL.format(feat=args.feat)
 
@@ -182,7 +234,7 @@ def main():
     X, y = build_features(feat, topo, args.feat)
 
     print(f"[3] RBF-SVM（precomputed kernel，γ×C 在数据上 CV 选，"
-          f"{N_SHUFFLE}× null）")
+          f"{N_SHUFFLE}× null）+ KRR（同核换损失，α×γ CV 选）")
     results = {}
     print("-" * 78)
 
@@ -225,12 +277,42 @@ def main():
                               C=C_best, correct=int(correct), total=int(total),
                               null=null_m, null_lo=null_lo, null_hi=null_hi)
 
-    if args.feat == "classical5":
-        print_feature_diagnostics(X, y, FEATURE_NAMES_5, gamma_best)
+    # ── KRR：同核、同 fold、同标准化，只换损失（hinge -> 平方，闭式解）────
+    # 天花板是不是 SVM-specific 的直接对照。超参选法沿用上面同一协议
+    # （全量 CV 选最优配置 -> 报该配置的 CV acc），故乐观量同阶、可比。
+    b_krr = tune_cv_krr_rbf(X, y)
+    acc_k, gamma_k, alpha_k, cor_k, tot_k = b_krr
+    lo_k, hi_k = binom_ci(cor_k, tot_k)
+    run_fn_k = lambda y2, seed: run_cv_krr_rbf(X, y2, gamma_k,
+                                               alpha=alpha_k, seed=seed)[0]
+    null_m_k, null_lo_k, null_hi_k = shuffle_null(run_fn_k, y, N_SHUFFLE)
+    delta_k = acc_k - null_m_k
+    verdict_k = ("显著 > null" if lo_k > null_hi_k else
+                 ("弱于/≈ null" if hi_k < null_lo_k else "不显著(CI 交叠)"))
+    print(f"  KRR         acc={acc_k*100:6.1f}%  "
+          f"CI=[{lo_k*100:5.1f},{hi_k*100:5.1f}]  (γ={gamma_k}, α={alpha_k})")
+    print(f"  null(KRR)   {null_m_k*100:6.1f}%±2σ=[{null_lo_k*100:5.1f},"
+          f"{null_hi_k*100:5.1f}]  Δ={delta_k*100:+.1f}%  → {verdict_k}")
+    # 损失轴判定：用 CI 交叠说话，不凭"看着高"下结论
+    ci_overlap = (lo_k <= hi) and (lo <= hi_k)
+    print(f"  [损失轴] KRR − RBF-SVM = {(acc_k-acc)*100:+.1f}%   CI "
+          + ("交叠 -> 无显著差异（损失轴没改变天花板）" if ci_overlap else
+             "不交叠 -> 有显著差异，先复核两侧调参再解释"))
+    results["KRR"] = dict(acc=acc_k, ci_lo=lo_k, ci_hi=hi_k, gamma=gamma_k,
+                          alpha=alpha_k, correct=int(cor_k), total=int(tot_k),
+                          null=null_m_k, null_lo=null_lo_k, null_hi=null_hi_k)
+
+    if args.feat in ("classical5", "egaps", "classical9", "en4"):
+        names = (FEATURE_NAMES_5 if args.feat == "classical5" else
+                 FEATURE_NAMES_EN if args.feat == "egaps" else
+                 FEATURE_NAMES_EN if args.feat == "en4" else
+                 FEATURE_NAMES_EN[1:] if args.feat == "en234" else
+                 FEATURE_NAMES_5 + FEATURE_NAMES_EN)
+        print_feature_diagnostics(X, y, names, gamma_best)
         # PSD 检查（RBF kernel 结构保证 PSD，数值仍要查）
         sc = StandardScaler().fit(X)
         Kc = rbf_matrix(sc.transform(X), gamma=gamma_best)
-        print(f"  [诊断] 整体5特征 KTA = {kta(Kc, y):+.4f}")
+        print(f"  [诊断] 整体{len(names)}特征 KTA = {kta(Kc, y):+.4f}")
 
         print(f"\n  [诊断] K_C PSD min_eig = {psd_min_eig(Kc):+.3e}"
               f"（应 ≥ −1e-9）")
