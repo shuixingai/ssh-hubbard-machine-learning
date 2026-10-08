@@ -22,7 +22,7 @@
 | [`audit_phase_label.py`](audit_phase_label.py) | **F1–F11 标签信息含量审计**：标签 U 无损性 / 闭式阈值等价性 / 临界点位置 | numpy | ✅ 主文档 §3.4 的数据源 |
 | [`check_mott_vs_topo.py`](check_mott_vs_topo.py) | Mottness 与拓扑的**正交性** + 可分性 CV | numpy | ✅ |
 | [`phase_blind_audit.py`](phase_blind_audit.py) | **相位盲审计**：哪些经典特征能看见波函数相位、哪些是相位盲的 | numpy | ✅ |
-| [`t2p_structure_check.py`](t2p_structure_check.py) | 次近邻 `t2'` **到底该写成什么**（哪一类真正破手征） | numpy | ✅ 主文档 §3.3.7 的数据源 |
+| [`t2p_structure_check.py`](t2p_structure_check.py) | 次近邻 `t2'` **到底该写成什么**（哪一类真正破手征） | numpy | ✅ 数据源：`floquet/FLOQUET_结论存档_20261006.md` §3.3.7（原主文档 §3.3.7，v24 已搬） |
 | [`build_z2_labels.py`](build_z2_labels.py) | **方案 B**：多体 Z₂ 电荷 Berry phase 标签生成器 | qiskit（ED） | ⚠️ **方案已失败**（`Δ≠0` 时 54.2% 未定点）；**保留作错误记录**，勿当标签源 |
 | [`qkm_staggered.py`](qkm_staggered.py) | 交错势/交错 U 数据集的 kernel 首测 + **物理自检**（`Δ` 生效 / `μ` 旁观者 / `ΔU` 非旁观者） | numpy + sklearn | ✅ |
 
