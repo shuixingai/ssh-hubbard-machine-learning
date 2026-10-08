@@ -228,10 +228,20 @@ Magnus 收敛判据 **Eq.(63)** 与「偏移量 vs 可信度」权衡的对应�
 
 ## archive/ 说明
 
-`archive/` 是使命已完成的验证基础设施，仅作参考、不参与主流程：
+`archive/` 是使命已完成的验证基础设施，仅作参考、不参与主流程。
 
-- `pilots/`：DQAP 管线闸门 1–5（自包含互导簇）
-- `probes/`：探测脚本 —— **运行需把仓库根目录加回 sys.path**（它们导入
-  `qiskit_simulation/dqap_ssh_hubbard`）
-- `verification/`：Zak/winding 标签校验
-- `4picture/`：一次性 PCA（其中 50MB 大 npz 已 gitignore，不入库）
+> **2026-10-08 清理**：删除了**三处零引用**（活跃代码 / archive 内部代码 / md 文档 均无引用）的死脚本。
+> 删前**全部已 git 跟踪** ⇒ 需要时可 `git checkout <commit> -- <path>` **原样恢复**。
+> 判据是脚本依赖扫描（见提交信息），不是"看起来像"。
+
+| 目录 | 现状 |
+|---|---|
+| `legacy_analysis/` | 2026-06~08 一次性探索（`analyze_*.py`、`visualize_ssh_phases.py`、`ED_DMRG_compare.py/.jl`）—— **仍被本文档引用，保留** |
+| `pilots/` | DQAP 管线闸门。**已删** `pilot_gate5.py`、`pilot_part_c.py`（零引用） |
+| `4picture/` | 一次性 PCA。**已删** `analyze_v0_slice.py`、`visualize_4picture.py`（零引用）+ `4picture.zip`（已解压目录的压缩包，2.3 MB） |
+| ~~`probes/`~~ | **整目录已删**：8 个探测脚本 + 4 个 npz，三处零引用；且脚本本来就要手工修 `sys.path` 才能跑 |
+| ~~`verification/`~~ | **整目录已删**：2 个 Zak/winding 校验脚本，三处零引用 |
+
+**另删**：`qiskit_simulation/_degen_audit.py`、`_probe_adjoint_cost.py`、`_probe_worker.py`（下划线临时探针，零引用）；
+`qiskit_simulation/_smoke_q1|_smoke_q2|_smoke_rows2|_smoke_s1/`（烟测行缓存）；
+`dmrg/dmrg_dataset_L20_20x20x5.jld2`（426 KB 中间产物，已转成 `dmrg_dataset.npz`）。
