@@ -32,8 +32,9 @@ def load(data_dir, name):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--data-dir', default=os.path.dirname(os.path.abspath(__file__)),
-                    help='data_creation 目录（默认脚本所在目录）')
+    ap.add_argument('--data-dir',
+                    default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    help='data_creation 仓库根（默认脚本所在目录的上一级）')
     args = ap.parse_args()
     D = args.data_dir
 

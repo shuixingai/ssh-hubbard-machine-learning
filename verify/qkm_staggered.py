@@ -30,7 +30,8 @@ except Exception:
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 仓库根
+sys.path.insert(0, _ROOT)
 from kernel_ml_utils import (tune_cv_rbf, kta, psd_min_eig, binom_ci)  # noqa: E402
 
 
@@ -108,8 +109,7 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
-    path = args.npz if os.path.isabs(args.npz) else os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), args.npz)
+    path = args.npz if os.path.isabs(args.npz) else os.path.join(_ROOT, args.npz)
     if not os.path.exists(path):
         sys.exit(f"找不到数据集：{path}")
     d = np.load(path)

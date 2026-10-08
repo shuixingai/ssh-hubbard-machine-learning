@@ -49,7 +49,8 @@ import numpy as np
 import scipy.sparse as sp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROJ = os.path.join(HERE, "qiskit_simulation")
+ROOT = os.path.dirname(HERE)                  # 仓库根（脚本已移入 verify/）
+PROJ = os.path.join(ROOT, "qiskit_simulation")
 
 RESULTS = []
 

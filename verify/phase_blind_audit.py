@@ -14,10 +14,13 @@
 注意：本项目基态实、corr 存的已是 Re 部分（ssh_model.py:270 丢弃虚部）。
 "相位"信息在拓扑标签里 = 沿扭转路径累积的 Berry 相位（单态不可见，需全族）。
 """
+import os
+
 import numpy as np
 
-DATA = "ssh_dataset_L8_labelgrid.npz"
-LABEL = "topo_dataset_full.npz"
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 仓库根（脚本在 verify/）
+DATA = os.path.join(_ROOT, "ssh_dataset_L8_labelgrid.npz")
+LABEL = os.path.join(_ROOT, "topo_dataset_full.npz")
 
 feat = np.load(DATA)
 topo = np.load(LABEL)

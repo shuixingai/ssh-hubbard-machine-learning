@@ -7,11 +7,23 @@
 > **主文档**：[`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) —— 当前 **v22**。
 > 读法：**§0**（主线修改）→ **§7 最后一条**（最新变更）→ **§8.5**（已撤回结论清单，引用前的过滤器）→ 再按需跳读。
 >
-> **★ 主轴已改**：由「静态 SSH-Hubbard（标签 ≡ `sign(t2−t1)`）」改为
+> **★ 主轴**：由「静态 SSH-Hubbard（标签 ≡ `sign(t2−t1)`）」改为
 > **「准周期（Aubry–André）hopping 调制 + 迁移率边」**，标签取**「局域/扩展」而非「拓扑」**
 > （拓扑边界是闭式几何平均 `v = w(1+√(1−λ²))/2` ⇒ 仍解析可约；只有迁移率边无闭式）。
-> 依据：主文档 **§0** 与 **§3.3.9**（实测：两转变**分离** `0.825` vs `0.925`，且**存在迁移率边**）。
-> ⚠️ **已决定但尚未向王远峰汇报**，确认前不要按 v22 改 `方案_三栏三步走.md`。
+>
+> ### 🆕 2026-10-08 **v23：标签与度量定案 + 仓库重整**
+>
+> * **主标签 = `ξ_max(λ, α) = 1 / min_E γ(E)`** —— 回归目标，**尺寸无关**（Lyapunov 指数，**不是** D2/IPR）。
+>   若必须二分类，阈值 `L*` **必须写进数据集元数据**（禁止默认 50/100）。**拓扑只作诊断通道**。
+> * **判决性度量 = 能否打败解析基线**；不是 acc、也不是单独看 R²。
+> * **多标签 / 多任务必须先过双检验**（① 解析可约性 ② 两标签冗余度），
+>   且**禁止用联合 acc 当主指标**（外部那条"拓扑+局域化双标签"建议的处置见 `MEMORY_INDEX.md` §5 #17）。
+> * **仓库已重整**：顶层只留 5 个 `.py`（生产/环境入口）；其余归入 `aa_ssh/`（主线）、
+>   `verify/`（验证）、`nonherm/`（已后置）、`report_tools/`、`archive/legacy_analysis/`。
+>   **下文表格里的脚本名要加目录前缀**，见下方路径对照表。
+> * ⚠️ **更正**：早期写的"两转变分离 `0.825` vs `0.925`"里的 `0.825` 是 **D2 的有限尺寸假象**；
+>   尺寸无关真值在 **0.95–0.99**。结论（两边界分离）对，**数字与方向都要改**（主文档 §8.5 #16）。
+> * ⚠️ **已决定但尚未向王远峰汇报**，确认前不要按 v22/v23 改 `方案_三栏三步走.md`。
 >
 > **Floquet 已降级归档**到 **[`floquet/`](floquet/README.md)**（6 脚本 + 3 日志，内部路径已改为 `__file__` 基准，从任何 cwd 可运行）。
 > §3.3.2–§3.3.8 的结论**全部保留有效**，只是不再作为主轴。
@@ -53,6 +65,16 @@ python qiskit_simulation/qkm_ml.py --M 3 --grid qiskit_simulation/qkm_featuremap
 # 数据重生成（可选，数据集已随仓库提交）
 python build_topo_dataset.py --quick          # γ_up 标签烟测
 python build_topo_dataset.py                  # 全量标签（13×13×7 网格）
+
+# ★ v22/v23 主线（准周期 + 迁移率边）
+python aa_ssh/aa_ssh_localization_verdict.py        # 方法验证（on-site AA 精确对照）+ 判决，约 6 min
+python aa_ssh/aa_ssh_c2c3_phase_map.py              # (E,λ) 相图 + λ_c^loc(v/w) + α 依赖（闭式判决）
+python aa_ssh/aa_ssh_lyapunov_check.py --quick      # 尺寸无关判据 ξ_max(λ)
+
+# 验证脚本（支撑已定结论；从任何 cwd 均可）
+python verify/ph_symmetry_check.py                  # 50 条判据：半满电子-空穴对称性
+python verify/berry_tbc_contrast_check.py           # TBC 标签机制最小对照
+python verify/audit_phase_label.py                  # F1–F11 信息含量审计
 ```
 
 `run.py` 会自检当前环境并打印以上命令。
@@ -62,17 +84,24 @@ python build_topo_dataset.py                  # 全量标签（13×13×7 网格�
 ```
 data_creation/
 ├── MEMORY_INDEX.md         ★ 一页式记忆索引（第一站）
+├── README.md               本文件
+│
+├── ssh_model.py            quspin ED 数据生成（generate_dataset）
 ├── baseline_ml.py          ① 经典三栏（gap4/ent8/classical5）
 ├── kernel_ml_utils.py      共享 kernel / SVM / CV 层
-├── ssh_model.py            quspin ED 数据生成（generate_dataset）
 ├── build_topo_dataset.py   γ_up 拓扑标签（TBC Berry phase）
-├── aa_ssh_separation_check.py      ★ v22 主线：局域化 vs 拓扑转变是否分离
-├── aa_ssh_mobility_edge_check.py   ★ v22 主线：迁移率边扫描
+├── run.py                  仓库薄入口：环境自检 + 打印各轨道命令
+│        ↑ **顶层只剩这 5 个 .py**（2026-10-08 重整后）
+│
+├── aa_ssh/                 ★ v22/v23 主线：准周期 + 迁移率边（脚本 + README）
+├── verify/                 可复现验证脚本（8 个，支撑已定结论）+ README
+├── nonherm/                非厄米支线（已后置）+ README
+├── report_tools/           出图 / PPT 工具 + README
 ├── floquet/                Floquet 支线（**已归档**，见其 README.md）
-├── report_classical5.py + report_classical5/   ① 论文报告
+├── report_classical5/      ① 论文报告产物
 ├── qiskit_simulation/      ②③ 量子路线（特征图 / DQAP / 三栏对决）
 ├── dmrg/                   Julia DMRG（ITensors，Project/Manifest 已锁）
-├── archive/                使命已完成的验证基建，仅参考（见下）
+├── archive/                已归档：pilots/ probes/ verification/ 4picture/ **legacy_analysis/**
 ├── environment.yml + requirements-qiskit.txt
 └── *.npz                   数据集（见下）
 ```
@@ -124,6 +153,21 @@ data_creation/
 | `主线修正备忘_相分类信息含量审计_20260928.md` | **主文档（当前 v22）**。审计发现拓扑标签 U 无损且 ≡ `sign(t2−t1)`；重新划定主线；文献定位；L1/L2/L3 对齐层次；Mott/拓扑可分性；三目标与文档一致性修复项；**§3.6 下一步任务**；**§3.3.1「冗余方向」原则**；§3.3.2 Floquet 三篇文献；§3.3.3 Floquet vs 非厄米契合度对比；§3.3.4 `(ν₀,ν_π)` 构造；§3.3.5 无序+Floquet+手征与自平均陷阱；§3.3.6 标签的「态」与「原点」定案；§3.3.7 `H_F` 的 Ω 展开闭式与奇偶性定理；§3.3.8 **时间原点 τ —— 唯一手征原点是 `T/4`**；**§0 主线修改 + §3.3.9 准周期分离性与迁移率边（v22 新主轴）+ §8 跨模型记忆接口** |
 | `方案B_Z2标签_实现与验证记录_20260929.md` | 方案 B（多体 Z₂ 电荷 Berry phase）实现与失败分析；**文档 `SSH_Zak_Phase_完整原理.md` §5.3 的 `e^{iπŜ^z}` 投影公式经数值验证不适用**；54.2% 未定点的成因 |
 | `非厄米方向_可行性评估_20260929.md` | 候选方向（**已六次修订，已后置**）。确认现有 Δ/μ/ΔU 均厄米；**OBC 实非互易性是规范自由度 ⇒ 对 ML 零信息**；环上唯一不变量 `G=Σg_i`；**「EDITH 内置非厄米 Hubbard」经核实为假**；§4.5 精读 arXiv:2508.01072；§4.6 中文综述独立验证 Part J；**§4.7 三篇框架文献精读（含 Meden 与 Sim 两家公开对立）**；**§4.8 单粒子非厄米 SSH 跑通 + 三个数值陷阱**；**§4.9 第四篇 PRX 9, 041015（SLS/CS 更正、Z 而非 Z₂、Eq.(52)、附录 I 精确解）**；**§9.1 F1–F8 前置清单状态表** |
+
+### 路径对照表（2026-10-08 重整后 —— **下方表格里的脚本名要加这个前缀**）
+
+| 原位置（仓库根） | 新位置 |
+|---|---|
+| `audit_phase_label.py`、`check_mott_vs_topo.py`、`phase_blind_audit.py`、`t2p_structure_check.py`、`qkm_staggered.py`、`build_z2_labels.py`、`berry_tbc_contrast_check.py`、`ph_symmetry_check.py` | **`verify/`** |
+| `aa_ssh_separation_check.py`、`aa_ssh_mobility_edge_check.py`、`aa_ssh_lyapunov_check.py`、`aa_ssh_localization_verdict.py`、`aa_ssh_hubbard_mobility_edge.py`（+ 各自 `*_log.txt`） | **`aa_ssh/`** |
+| `nh_ssh_gbz_check.py`、`nh_quspin_probe.py` | **`nonherm/`** |
+| `report_classical5.py`、`report_qkm.py`、`report_fig3_8feat.py`、`make_assets.py`、`make_deck.py`、`export_render.ps1` | **`report_tools/`** |
+| `analyze_gap.py`、`analyze_gap_pca.py`、`analyze_entanglement.py`、`analyze_zak_vs_gap4.py`、`visualize_ssh_phases.py`、`ED_DMRG_compare.py/.jl` | **`archive/legacy_analysis/`** |
+| `_patch_generate_dataset.py` | **已删除**（一次性补丁，已应用） |
+
+> 移动时所有脚本内部的"基准目录"已改为**仓库根**，因此 `join(BASE, "*.npz")`、
+> `sys.path.insert(0, BASE)`、`os.chdir(BASE)`、`--data-dir` 默认值**行为与移动前一致**；
+> **从任何 cwd 都可直接运行**。⚠️ 若再移动一层，**必须同步改这个基准**。
 
 配套脚本：
 

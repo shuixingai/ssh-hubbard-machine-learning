@@ -17,7 +17,8 @@ ECDMRG 交叉验证：⟨(δn)²⟩、双占据、⟨m_s²⟩
 import sys, os
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(          # 仓库根
+    os.path.dirname(os.path.abspath(__file__)))))
 from ssh_model import SSHModel
 
 import argparse

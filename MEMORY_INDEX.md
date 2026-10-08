@@ -1,19 +1,27 @@
 # MEMORY_INDEX.md —— 一页式记忆索引（**第一站**）
 
 > **用途**：换助手 / 换模型（DeepSeek ↔ Claude）时，先读这一页，再按指引跳读。
-> **最后更新**：2026-10-06（**v22：主线改为「准周期调制 + 迁移率边」**）
+> **最后更新**：2026-10-08（**v23：C 系列判决 + ML 标签/度量定案 + 仓库重整**）
 > **维护规则**：任何记忆文件新增/改版本，都要回来更新本页；本页只做索引，**不放结论**。
 
 ---
 
 ## 0. 现在在做什么（一句话）
 
-**新主线（v22，已决定、尚未向王远峰汇报）**：主轴 = **准周期（Aubry–André）hopping 调制下的 SSH(-Hubbard)**；
-标签 = **迁移率边 `ε_c(λ,α,φ)`**（回归）或 **`(ν, 局域/扩展)`**（分类）；**拓扑那一半只作诊断通道**。
-**Floquet 已降级归档**到 `floquet/`。
+**主线（v22 定方向、v23 定标签）**：主轴 = **准周期（Aubry–André）hopping 调制下的 SSH(-Hubbard)**。
+
+| 项 | **v23 定案** |
+|---|---|
+| **主标签** | **`ξ_max(λ, α) = 1 / min_E γ(E)`** —— 回归目标，**尺寸无关**（Lyapunov 指数；**不是** D2/IPR） |
+| 若必须二分类 | `ξ_max ≷ L*`，**`L*` 必须写进数据集元数据**（禁止默认取 50/100） |
+| 拓扑那一半 | **只作诊断通道**；不作标签、不作特征（边界是闭式几何平均 ⇒ 信息含量为零） |
+| **判决性度量** | **能否打败解析基线** —— 不是 acc、不是单独看 R² |
+| 多标签 / 多任务 | 必须**先过双检验**：① 解析可约性（F1–F11 审计）② 两标签冗余度 |
 
 **为什么**：旧主线标签 ≡ `sign(t2−t1)`，正是王远峰点名"不够用"的简单 `v/w` 判据 ⇒ 信息含量为零。
-三类推广里**唯一非闭式的相变边界是迁移率边**。
+三类推广里**唯一非闭式的相变边界是迁移率边**。C1/C4 已判决：**最自然的闭式候选被否**（见 §5 第 19 条）。
+
+**Floquet 已降级归档**到 `floquet/`；**非厄米已后置**到 `nonherm/`。
 
 ---
 
@@ -21,57 +29,81 @@
 
 | | |
 |---|---|
-| **主文档** | [`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) —— 当前 **v22** |
-| **读法** | ① **§0** 主线修改 → ② **§7 最后一条**（最新变更） → ③ **§8.5**（已撤回结论清单，14 条，引用前的过滤器） → ④ 需要细节再跳读 |
-| **跨模型接口** | 主文档 **§8**（规范位置、文件登记表、权威划分、冲突仲裁规则、**给 Claude 侧留的插口**） |
-| **不要** | 不要从头顺序精读 ~2400 行 |
+| **主文档** | [`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) —— 当前 **v23** |
+| **读法** | ① **§0** 主线修改 → ② **§7 最后一条**（最新变更） → ③ **§8.5**（已撤回结论清单，引用前的过滤器） → ④ **§3.3.10**（C 系列判决 + ML 标签/度量定案） → ⑤ 要细节再跳读 |
+| **跨模型接口** | 主文档 **§8**（规范位置、文件登记表、权威划分、冲突仲裁规则、给 Claude 侧留的插口） |
+| **不要** | 不要从头顺序精读 ~2700 行 |
 
 ---
 
-## 2. 记忆文件登记表
+## 2. 仓库布局（**2026-10-08 重整后**）
+
+```
+data_creation/
+├── MEMORY_INDEX.md                        ★ 本页（第一站）
+├── README.md                              仓库总览 / 环境 / 数据文件
+├── 主线修正备忘_相分类信息含量审计_20260928.md   ★ 主文档 v23
+├── 方案_三栏三步走.md                      王远峰口径（**未与王远峰确认前不要按 v22/v23 改**）
+├── 方案B_Z2标签_实现与验证记录_20260929.md   （已失败，保留作错误记录）
+├── 非厄米方向_可行性评估_20260929.md         （已后置）
+├── SSH_Zak_Phase_完整原理.md                （§5.3 的投影公式经验证不适用）
+│
+├── ssh_model.py  baseline_ml.py  kernel_ml_utils.py  build_topo_dataset.py  run.py
+│        ↑ **顶层只剩这 5 个 .py**（生产/环境入口），其余全部归入下列主题目录
+│
+├── aa_ssh/          ★ v22/v23 主线：准周期 + 迁移率边（5 脚本 + 日志 + README）
+├── verify/          可复现验证脚本（8 脚本 + README）—— 支撑已定结论
+├── nonherm/         非厄米支线（已后置；2 脚本 + README）
+├── report_tools/    出图 / PPT 工具（README）
+├── floquet/         Floquet 支线（**已归档**；6 脚本 + 3 日志 + README）
+├── qiskit_simulation/   ②③ 量子路线（12 py + npz + DQAP 329MB 态网格）
+├── dmrg/            Julia DMRG（ITensors）
+├── archive/         已归档：pilots/ probes/ verification/ 4picture/ **legacy_analysis/**
+└── figures/  figure_spectrum/  report_final/  report_classical5/  logs/
+```
+
+**移动脚本时的两条纪律**（2026-10-08 重整时踩过）：
+1. 脚本内部一律用 `__file__` 基准定位仓库根，**不要**依赖 cwd；
+2. 移入子目录后，"基准目录"变量必须重新定义为**仓库根**（`dirname(...dirname(abspath(__file__)))`），
+   否则所有 `join(BASE, "xxx.npz")`、`sys.path.insert(0, BASE)`、`os.chdir(BASE)` 全部静默失效。
+
+---
+
+## 3. 记忆文件登记表
 
 | 文件 | 主题 | 何时该读 | ⚠️ 何时**不要**信 |
 |---|---|---|---|
-| [`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) | **主文档（v22）** | 任何主线 / 标签 / 纪律问题 | 早期章节（§0–§3.6）的数值若与更新后的 §3.3.x 冲突，**以 §3.3.x 为准** |
-| [`方案_三栏三步走.md`](方案_三栏三步走.md) | **王远峰口径的方案主体** | 涉及"做什么 / 怎么对齐 / 纪律" | 其**物理方向假设**已被主文档 §0 修改；**未与王远峰确认前不要按 v22 去改它** |
+| [`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) | **主文档（v23）** | 任何主线 / 标签 / 纪律问题 | 早期章节（§0–§3.6）的数值若与更新后的 §3.3.x 冲突，**以 §3.3.x 为准** |
+| [`aa_ssh/README.md`](aa_ssh/README.md) | **v22/v23 主线全部结论与判据** | 迁移率边 / 标签 `ξ_max` / Lyapunov 方法 | — |
+| [`verify/README.md`](verify/README.md) | 8 个可复现验证脚本的索引与状态 | 需要复现某条已定结论时 | 各脚本顶部的"已知缺陷"块 |
+| [`nonherm/README.md`](nonherm/README.md) | 非厄米支线（已后置） | 需要非厄米单粒子结论时 | 已后置，不是主线 |
+| [`report_tools/README.md`](report_tools/README.md) | 出图 / PPT 工具 | 需要重出汇报图时 | 输出目录仍是仓库根的 `report_*/` |
+| [`floquet/README.md`](floquet/README.md) | **Floquet 支线（已归档）** | 需要 Floquet 任何结论/复现 | **不是主轴**（v22 后降级） |
+| [`方案_三栏三步走.md`](方案_三栏三步走.md) | **王远峰口径的方案主体** | 涉及"做什么 / 怎么对齐 / 纪律" | 其**物理方向假设**已被 §0 修改；**未与王远峰确认前不要按 v22/v23 去改它** |
 | [`方案B_Z2标签_实现与验证记录_20260929.md`](方案B_Z2标签_实现与验证记录_20260929.md) | 方案 B（多体 Z₂ 电荷 Berry phase） | 需要多体标签源时 | **已失败**（288 点中 54.2% 未定） |
-| [`非厄米方向_可行性评估_20260929.md`](非厄米方向_可行性评估_20260929.md) | 非厄米前置层 | 需要非厄米单粒子结论时 | **已后置**（多体无靶子 + 非幺正 ⇒ 线路要 dilation） |
-| [`SSH_Zak_Phase_完整原理.md`](SSH_Zak_Phase_完整原理.md) | Zak 相位 / 单粒子拓扑原理 | 原理复习 | **§5.3 的 `e^{iπŜ^z}` 投影公式经数值验证不适用** |
-| [`report_classical5/report_classical5.md`](report_classical5/report_classical5.md) | 栏① 论文报告 | 需要精度/核对 | "100% 精度"**不是贡献**（主文档 §1、§3.4） |
+| [`非厄米方向_可行性评估_20260929.md`](非厄米方向_可行性评估_20260929.md) | 非厄米前置层 | 需要非厄米单粒子结论时 | **已后置** |
+| [`SSH_Zak_Phase_完整原理.md`](SSH_Zak_Phase_完整原理.md) | Zak 相位 / 单粒子拓扑原理 | 原理复习 | **§5.3 的 `e^{iπŜ^z}` 投影公式经数值验证不适用**；§4.3 写的是"多体能隙 + 绝热连通"，**不是**手征对称（v23 更正） |
+| [`report_classical5/report_classical5.md`](report_classical5/report_classical5.md) | 栏① 论文报告 | 需要精度/核对 | "100% 精度"**不是贡献** |
 | [`report_final/summary_three_tracks.md`](report_final/summary_three_tracks.md) | 三栏对决总结 | 需要三栏对比 | 同上 |
 | [`qiskit_simulation/DQAP_量子模拟_SSH到SSH-Hubbard.md`](qiskit_simulation/DQAP_量子模拟_SSH到SSH-Hubbard.md) | DQAP 口径 | 栏②③ 实现细节 | — |
 | [`qmeq_ssh/`](qmeq_ssh/README.md) | 量子主方程（早期方向） | 历史 | 已不在主线 |
-| [`floquet/README.md`](floquet/README.md) | **Floquet 支线（已归档）** | 需要 Floquet 任何结论/复现 | **不是主轴**（v22 后降级） |
+| [`archive/README`](README.md) | 已归档基建（含 `legacy_analysis/`） | 考古 | 不参与主流程 |
 | [`README.md`](README.md) | 仓库总览 / 环境 / 数据文件 | 搭环境、找数据 | 其"下一步任务"块是 2026-10-02 的旧版 |
 | *（待填 Claude 侧记忆文件）* | | | |
 
 ---
 
-## 3. 四条硬约束（改了会破坏整个项目）
+## 4. 六条硬约束（改了会破坏整个项目）
 
 1. **三源独立**（`方案_三栏三步走.md` 第 41 行）：OBC 特征 / PBC-TBC 标签 / 量子态来源不同，**只共享 `(t1,t2,U)`**。
 2. **单粒子不变量（zak / winding）不得作特征**（`baseline_ml.py:15`）。理由有两种，**不要混淆**：
    作为**特征** ⇒ 标签泄漏/同义反复；作为**标签** ⇒ 信息含量为零（解析函数）。
 3. **"100% 精度"不是贡献陈述**（主文档 §3.4）。
 4. **不可用静态 `H_F` 直接喂 `mb_berry`**（主文档 §3.3.8 E：非手征 ⇒ Z₂ 无保护）。
-
----
-
-## 4. 复现入口
-
-| 目的 | 命令 |
-|---|---|
-| 审计 F1–F11（标签信息含量） | `python data_creation/audit_phase_label.py` |
-| **准周期分离性（v22 主线）** | `python data_creation/aa_ssh_separation_check.py` |
-| **迁移率边（v22 主线）** | `python data_creation/aa_ssh_mobility_edge_check.py` |
-| Floquet 闭式核验（归档） | `python data_creation/floquet/floquet_HF2_formula_check.py` |
-| Floquet 原点/手征（归档） | `python data_creation/floquet/floquet_HFtau_check.py --V 6.0 --Om 20.0` |
-| Floquet 单粒子标签（归档） | `python data_creation/floquet/floquet_winding_probe.py --quick` |
-| ★ TBC 标签机制最小对照（v22） | `python data_creation/berry_tbc_contrast_check.py` |
-| Mott vs 拓扑可分性 | `python data_creation/check_mott_vs_topo.py` |
-
-**环境**：多数审计/单粒子脚本只需 `numpy`/`scipy`（默认解释器）。
-`ssh_model.py` 的 ED 数据生成需 conda `quspin_env`（py3.9，numpy ≤ 2.3）；栏②③ 需 qiskit 环境（numpy 2.5）。**两者互斥。**
+5. **★ v23 新**：**标签必须是尺寸无关量**。回归用 **`ξ_max`**（Lyapunov）；二值化必须**显式声明 `L*`**
+   并写进数据集元数据。**禁止**拿 D2 / IPR 这类尺寸依赖量的阈值当标签（v22 的 `λ_c^loc=0.825` 就是这么来的假象）。
+6. **★ v23 新**：**多标签 / 多任务必须先过双检验**——① 解析可约性（F1–F11 审计）、② 两标签冗余度；
+   且**禁止用联合 acc 当主指标**（理由与出处见 §5 第 17 条）。
 
 ---
 
@@ -89,12 +121,50 @@
 | 6 | 均匀 NNN 在 `\|t2'\|=\|t1−t2\|/2` 闭合间接隙 | ❌ 间接隙 ≡ `2\|t1−t2\|` |
 | 7 | 多体 Floquet 态取"演化基态 `U_F\|Ψ₀⟩`" | ❌ `dev=0.82`；要取 `ε≈0` 本征态 |
 | 8 | `U_F` 块反对角性是手征条件 | ❌ 前提错（1405.1709 从未要求） |
-| 9 | "整环 + 完整 `t2` 闭合键"的 Berry 相位可判两相 | ❌ **两条都错**：项目闭合键就是**完整 `w`**（不是 `w/2`），而"分不出"是**我自己的 bug**（见 #13/#14） |
+| 9 | "整环 + 完整 `t2` 闭合键"的 Berry 相位可判两相 | ❌ **两条都错**；见 #13/#14 |
 | 10 | "`D2_bulk` 平滑下降 ⇒ 迁移率边" | ⚠️ 推理错（结论对） |
 | 11 | "我们踩的是**标签泄漏**" | ❌ 是**信息含量为零** |
 | 12 | 非厄米"空旷 ⇒ 给 ML 空间" | ⚠️ 半对；空旷即障碍本身 |
 | 13 | "项目 TBC 的闭合键是 `±w/2`" | ❌ **错**（把 Pauli 系数当跃迁幅度）：闭合键是**完整 `w`** |
-| 14 | "C 节 Berry 相位失败是因为 `t1↔t2` 在环上退化" | ❌ **根因是我的实现 bug**（逐点累加主值分支）⇒ 已修，C 现在**通过** |
-| 15 | "静态 `H_F^{\rm rot}(0)` 完全不能用" | ⚠️ **细化**：它的**相变位置也对**（谱与 `τ` 无关），错的是**标签取值不量子化** ⇒ 位置对、值错 |
+| 14 | "C 节 Berry 相位失败是因为 `t1↔t2` 在环上退化" | ❌ **根因是我的实现 bug** ⇒ 已修，C 现在**通过** |
+| 15 | "静态 `H_F^{\rm rot}(0)` 完全不能用" | ⚠️ **细化**：位置对、值错 |
+| 16 | **"`λ_c^loc(v/w=0.7) = 0.825`（D2, L=400 测得）"** | ❌ **有限尺寸假象**（D2 是全态平均，被少数仍扩展的态拖着）；尺寸无关真值在 **0.95–0.99** |
+| 17 | **外部 ML 建议：「拓扑不变量 + 局域化量作双标签，分别报 acc / MAE」** | ⚠️ **部分驳回**：度量部分（不能用单个 acc、要检验标签相关性）**正确**；但**把拓扑提为 co-equal 标签**违反硬约束 2 与 v22 决定（拓扑边界是闭式 ⇒ 信息含量为零）；其"拓扑↔局域强相关"前提被本模型数据**推翻**（`0.9165<λ<~0.97` 是**拓扑平庸但体态仍扩展**的窗口） |
+| 18 | "用 `γ(E) < TOL` 的窗口边界定 `λ_c`" | ❌ 会在 TOL 附近切出**假碎片**（段数 6–14）；必须用**两 N 标度判据** `r=γ(N₂)/γ(N₁)` |
+| 19 | **C 的自对偶候选「`λ_c^loc = λ_topo = 0.9165`（闭式）」** | ❌ **被否**：`λ=0.95` 时 `ln(v/GM)=+0.065` 预言局域，实测仍**干净按 `1/N` 衰减**；`λ=0.99` 才饱和 |
+| 20 | "`SSH_Zak_Phase_完整原理.md` §4.3 是手征对称论证" | ❌ **误标**：§4.3 原文是"**多体能隙保护 + 与 U=0 绝热连通**"，根本没提手征 |
 
-**已删除的脚本**：`floquet_label_probe.py`（检验错的条件）。错误记录在主文档 §3.3.4 A。
+**已删除的脚本**：`_patch_generate_dataset.py`（一次性补丁，已应用）、`floquet_label_probe.py`（检验错的条件）。
+
+---
+
+## 6. 方法学：两条**已验证**的判据（可直接复用）
+
+| 结论 | 证据 |
+|---|---|
+| **Lyapunov 引擎正确** | 均匀 SSH（`λ=0`）对撞解析闭式 `arccosh(\|E²−v²−w²\|/(2vw))`，偏差 `1.6e-4`；带内 `γ≈0` |
+| **转移矩阵方法能在已知模型上精确复现** | on-site AA 在 `V>2t`：实测 `min_E γ = 0.223133` vs 精确 `ln(V/2t)=0.223144`（**5 位**），偏差按 `1/N` 收敛（`4.9e-4→1.2e-4→2.9e-5→1.05e-5`） |
+| **"真扩展 vs 真局域"的判据** | `r = γ(N₂)/γ(N₁)`（`N₂=4N₁`）：真扩展 `r≈0.25`；真局域 `r≈1`。**不要**用 `γ<TOL` |
+| 平坦 AA 的一个常见误解 | `V>2t` 时**全部局域、没有迁移率边**；文献里的"AA mobility edge"属于 **generalized** AA（GAA） |
+
+---
+
+## 7. 复现入口
+
+| 目的 | 命令 |
+|---|---|
+| 审计 F1–F11（标签信息含量） | `python data_creation/verify/audit_phase_label.py` |
+| **C 系列：迁移率边判决** | `python data_creation/aa_ssh/aa_ssh_localization_verdict.py` |
+| **C1：尺寸无关判据 `ξ_max(λ)`** | `python data_creation/aa_ssh/aa_ssh_lyapunov_check.py` |
+| **C2/C3：`(E,λ)` 相图 + α 依赖** | `python data_creation/aa_ssh/aa_ssh_c2c3_phase_map.py` |
+| 准周期分离性（旧口径，注意 #16） | `python data_creation/aa_ssh/aa_ssh_separation_check.py` |
+| 迁移率边（旧口径 D2） | `python data_creation/aa_ssh/aa_ssh_mobility_edge_check.py` |
+| **电子-空穴对称性（50 条判据）** | `python data_creation/verify/ph_symmetry_check.py` |
+| ★ TBC 标签机制最小对照 | `python data_creation/verify/berry_tbc_contrast_check.py` |
+| 非厄米单粒子（A–H） | `python data_creation/nonherm/nh_ssh_gbz_check.py` |
+| 非厄米（需 `quspin_env`） | `C:\Users\32493\miniconda3\envs\quspin_env\python.exe data_creation/nonherm/nh_quspin_probe.py` |
+| Mott vs 拓扑可分性 | `python data_creation/verify/check_mott_vs_topo.py` |
+| Floquet 闭式核验（归档） | `python data_creation/floquet/floquet_HF2_formula_check.py` |
+
+**环境**：多数审计/单粒子脚本只需 `numpy`/`scipy`（默认解释器）。
+`ssh_model.py` 的 ED 数据生成需 conda `quspin_env`（py3.9，numpy ≤ 2.3）；栏②③ 需 qiskit 环境（numpy 2.5）。**两者互斥。**

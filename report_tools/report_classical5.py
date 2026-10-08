@@ -36,7 +36,7 @@ for _f in ("Microsoft YaHei", "SimHei", "SimSun"):
         break
 plt.rcParams["axes.unicode_minus"] = False
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
+_HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 仓库根（脚本已移入 report_tools/）
 sys.path.insert(0, _HERE)
 from baseline_ml import build_features_grid, FEATURE_NAMES_5
 from kernel_ml_utils import kta, rbf_matrix, run_cv_rbf, binom_ci

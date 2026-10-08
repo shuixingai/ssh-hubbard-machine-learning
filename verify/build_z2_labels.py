@@ -370,7 +370,7 @@ def main():
         sys.exit(0 if ok else 1)
 
     ref_path = args.ref if os.path.isabs(args.ref) else os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), args.ref)
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), args.ref)
     if not os.path.exists(ref_path):
         sys.exit(f"找不到参考数据集：{ref_path}\n先跑 ssh_model.py --dataset 生成。")
     ref = np.load(ref_path)

@@ -224,7 +224,8 @@ def main():
     say("     eigsh 的第 2/3 个本征值会落在 N±1 扇区（如 L=2 的 -3.0807 = 2e1+e2 是 N=3 的基态）。")
     say("=" * 96)
     try:
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+        _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        sys.path.insert(0, os.path.join(_ROOT,
                                         "qiskit_simulation"))
         from dqap_ssh_hubbard import build_ssh_hubbard_hamiltonian
         for L in (2, 3):

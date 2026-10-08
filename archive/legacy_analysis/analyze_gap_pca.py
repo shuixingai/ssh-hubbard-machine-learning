@@ -18,7 +18,8 @@ from sklearn.manifold import TSNE
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.model_selection import cross_val_score
 
-THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+THIS_DIR = os.path.dirname(os.path.dirname(os.path.dirname(   # 仓库根
+    os.path.abspath(__file__))))
 NPZ_PATH = os.path.join(THIS_DIR, "ssh_dataset_L6.npz")
 FIG_DIR  = os.path.join(THIS_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)

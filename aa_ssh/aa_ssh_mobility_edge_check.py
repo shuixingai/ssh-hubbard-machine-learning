@@ -17,6 +17,7 @@ aa_ssh_mobility_edge_check.py —— 准周期 hopping 调制 SSH：**迁移率�
 --------------------------------------------------------------------------------
     python aa_ssh_mobility_edge_check.py
 """
+import os
 import sys
 
 import numpy as np
@@ -110,7 +111,8 @@ def main():
 
 if __name__ == "__main__":
     code = main()
-    with open(r"C:\Users\32493\Desktop\data_creation\aa_ssh_mobility_edge_log.txt",
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "aa_ssh_mobility_edge_log.txt"),
               "w", encoding="utf-8") as f:
         f.write("\n".join(LOG) + "\n")
     sys.exit(code)

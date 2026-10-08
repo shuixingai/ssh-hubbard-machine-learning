@@ -14,7 +14,7 @@ plt.rcParams["mathtext.fontset"] = "cm"
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 仓库根（脚本已移入 report_tools/）
 OUT = os.path.join(HERE, "report_final", "assets")
 os.makedirs(OUT, exist_ok=True)
 

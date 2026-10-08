@@ -8,7 +8,7 @@
 import os
 import numpy as np
 
-D = os.path.dirname(os.path.abspath(__file__))
+D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 仓库根（脚本在 verify/）
 f = np.load(os.path.join(D, "ssh_dataset_L8_labelgrid.npz"))
 W = f['winding_number']
 t1, t2, U = f['t1_arr'], f['t2_arr'], f['U_arr']

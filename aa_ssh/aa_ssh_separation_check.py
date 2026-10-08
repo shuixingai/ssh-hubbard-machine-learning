@@ -33,6 +33,7 @@ Wang 建议③（准周期调制）：局域化转变与拓扑转变"可能一�
     python aa_ssh_separation_check.py --L 400 --v 0.7 --w 1.0
 """
 import argparse
+import os
 import sys
 
 import numpy as np
@@ -150,7 +151,8 @@ def main():
 
 if __name__ == "__main__":
     code = main()
-    with open(r"C:\Users\32493\Desktop\data_creation\aa_ssh_separation_log.txt",
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "aa_ssh_separation_log.txt"),
               "w", encoding="utf-8") as f:
         f.write("\n".join(LOG) + "\n")
     sys.exit(code)

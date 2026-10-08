@@ -31,7 +31,8 @@ import numpy as np
 from scipy.sparse.linalg import eigsh
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(_HERE),
                                 "qiskit_simulation"))
 from dqap_ssh_hubbard import build_tbc_hamiltonian                 # noqa: E402
 from dqap_ssh_hubbard_tbc_berry import (sp_zak_phase, snap_pi,     # noqa: E402
