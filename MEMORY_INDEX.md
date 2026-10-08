@@ -1,7 +1,8 @@
 # MEMORY_INDEX.md —— 一页式记忆索引（**第一站**）
 
 > **用途**：换助手 / 换模型（DeepSeek ↔ Claude）时，先读这一页，再按指引跳读。
-> **最后更新**：2026-10-08（**v24：文档精简（主文档 2830 → ~1130 行）+ 仓库重整**；v23：C 系列判决 + ML 标签/度量定案）
+> **最后更新**：2026-10-08（**v25：清理零引用死脚本 + 大文件登记（决定保留）+ 发现 `mb_berry` 新异常**；
+> v24：文档精简 2830 → ~1130 行 + 仓库重整；v23：C 系列判决 + ML 标签/度量定案）
 > **维护规则**：任何记忆文件新增/改版本，都要回来更新本页；本页只做索引，**不放结论**。
 >
 > ### ⚠️ § 编号搬迁规则（2026-10-08，v24，**引用前必读**）
@@ -69,9 +70,37 @@ data_creation/
 ├── floquet/         Floquet 支线（**已归档**；6 脚本 + 3 日志 + README + **结论存档**）
 ├── qiskit_simulation/   ②③ 量子路线（12 py + npz + DQAP 329MB 态网格）
 ├── dmrg/            Julia DMRG（ITensors）
-├── archive/         已归档：pilots/ probes/ verification/ 4picture/ legacy_analysis/ **已排除方向**.md
+├── archive/         已归档：pilots/ 4picture/ legacy_analysis/（**probes/ 与 verification/ 已于 v25 删除**）+ **已排除方向**.md
 └── figures/  figure_spectrum/  report_final/  report_classical5/  logs/
 ```
+
+### 2.1 ★ 大文件登记（**2026-10-08 决定：保留现状，不删**）
+
+仓库 ≈ **410 MB**，其中 **398 MB 只来自三个文件**：
+
+| 文件 | 大小 | 引用情况 | 决定 |
+|---|---|---|---|
+| `qiskit_simulation/qkm_u2_grid.npz` | **329 MB** | **真·零引用**：全仓 grep `u2_grid` **0 命中**（现在 `qkm_u2_slice.py` 写的是 `qkm_grid_M3.npz`）⇒ **旧命名遗留** | **保留**（随时可删，删了仓库 → ~31 MB） |
+| `archive/4picture/ssh_dataset_L6_UVplane.npz` | **50 MB** | 只被 `archive/4picture/` 内部引用，而**生成它的脚本已于 v25 删除** | **保留**（已在 `.gitignore`，不入 git） |
+| `qiskit_simulation/qkm_featuremap_weak5.npz` | 19 MB | **有 1 处活跃引用**（`report_tools/report_qkm.py`） | **保留（必需）** |
+
+⚠️ **这三个都不在 git 里**（被 `.gitignore` 排除）⇒ **删了不可恢复**。
+若要压缩仓库：删前两个即可（**−379 MB**，不影响任何脚本）。
+
+### 2.2 v25 清理记录（2026-10-08，提交 `8cf4854`）
+
+判据 = **依赖扫描**（对每个 `.py` / `.npz` 统计在 ① 活跃代码 ② archive 内部代码 ③ md 文档 三处的引用，
+**三处全 0** 才算死）：
+
+* **删 13 个死脚本**：`qiskit_simulation/_degen_audit.py`、`_probe_adjoint_cost.py`、`_probe_worker.py`；
+  **`archive/probes/` 整目录**（8 py + 4 npz，且原本就要手工修 `sys.path` 才能跑）；
+  **`archive/verification/` 整目录**（2 py）；`archive/pilots/pilot_gate5.py`、`pilot_part_c.py`；
+  `archive/4picture/analyze_v0_slice.py`、`visualize_4picture.py`。
+  全部**删前已被 git 跟踪** ⇒ `git checkout 8cf4854~1 -- <path>` 可原样恢复。
+* **删产物**：`archive/4picture.zip`（2.3 MB）、`_smoke_{q1,q2,rows2,s1}/`、`dmrg/dmrg_dataset_L20_20x20x5.jld2`（426 KB）。
+* **移走**：`2411.07701v1.pdf` → `Desktop/tbc_lit/2411.07701.pdf`。
+* **保留**（虽零引用但有价值）：`dmrg/visualize_dmrg.py`（DMRG 是未来工作）；
+  `baseline_results_{ent8,gap4,en4,en234,egaps,classical9}.npz`（`baseline_ml.py` 的**已记录实验结果**，共 10 KB）。
 
 **移动脚本时的两条纪律**（2026-10-08 重整时踩过）：
 1. 脚本内部一律用 `__file__` 基准定位仓库根，**不要**依赖 cwd；
@@ -185,3 +214,17 @@ data_creation/
 
 **环境**：多数审计/单粒子脚本只需 `numpy`/`scipy`（默认解释器）。
 `ssh_model.py` 的 ED 数据生成需 conda `quspin_env`（py3.9，numpy ≤ 2.3）；栏②③ 需 qiskit 环境（numpy 2.5）。**两者互斥。**
+
+---
+
+## 8. ⚠️ 未解决异常（**不要当成已解决**）
+
+| # | 异常 | 证据 | 可疑原因 | 状态 |
+|---|---|---|---|---|
+| **A1** | **项目 `mb_berry`（多体 Z₂ 电荷 Berry 相位）在 `L=2, N=4` 不量子化** | [`verify/berry_tbc_contrast_check.py`](verify/berry_tbc_contrast_check.py) **B 节**（2026-10-08 实跑）：`γ/π = 0.605 / −0.927 / −0.402 / 0.247 / 0.988 …`，**全不落在 0 或 π**；且 `spin='both'` 也不为 0（**与 docstring 断言相反**）。同次 `min_ov ≈ 0.99`、带隙 0.5–1.0 ⇒ **不是简并导致的"不可靠行"** | ① `L=2` 太小（4 格点/自旋、半满扇区维数 70）；② 早期记录说 `L=2` 时 `mb_berry` 给 π/0 ⇒ **调用方式或环境变了**；③ Wilson loop 的累乘方式 | **未查** |
+| A2 | `qkm_u2_grid.npz`（329 MB）零引用 | 全仓 grep `u2_grid` = **0 命中** | 命名遗留 | 已登记（§2.1），**决定不删** |
+
+⚠️ **A1 与 `floquet_HFtau_check.py` 的 C 节不矛盾**：那一节用同类机器跑出 `6.6e-14 π` 的量子化偏差。
+⇒ 两者**不是同一个对象**（C 节用 Floquet 旋转框架的静态有效哈密顿量；B 节用项目
+`qiskit_simulation/dqap_ssh_hubbard_tbc_berry.mb_berry`）。
+**在查清之前：不要引用 B 节的任何数值，也不要断言"`mb_berry` 能用"。**
