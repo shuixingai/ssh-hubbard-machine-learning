@@ -58,3 +58,7 @@ _smoke*
 *.err
 .dsh_commit_msg.txt
 .dsh_commit_*.txt
+
+# 2026-10-08 补充：诊断中间产物（快照 / 矩阵 dump），一律不入 git
+.dsh_tmp_*
+.dsh_tmp_*/

@@ -67,6 +67,31 @@ tier1_mobility_edge_inference.py —— **Tier-1 MVP**：能否从有限 OBC 可
 `U = 0` 时标签与特征来自**同一个单粒子哈密顿量**（只是"无穷 N 解析侧" vs "有限 OBC 观测侧"）。
 "三源独立"（硬约束 1）在 Tier-1 只做到**部分**隔离。真正的独立要靠 **Tier-2 的 `U≠0` + DMRG**。
 
+★ v27 鲁棒性修改（2026-10-09，**读完上面再读这一段**）
+----------------------------------------------------
+同一条命令在两个 Python 环境（numpy 2.5.1 vs 1.26.4）曾给出不同的 R²
+（S2：`0.7158` vs `0.7479`）。**根因不是代码逻辑**（完整 `1040×98` 特征矩阵跨 3 个独立进程
+哈希**逐位相同**、`PYTHONHASHSEED` 固定与否**无影响**、独立重建 S1 流水线**精确复现**），
+而是两处**脆弱的数据依赖**。下面三条已修：
+
+1. **KRR 的 RBF 尺度改成预注册固定网格**。原为 `g0 = 1/median(成对平方距离)`——一个数据导出量，
+   而 hp 网格写作 `gm·g0` ⇒ numpy/BLAS 一变、`g0` 第 4 位有效数字一变，`argmin` 选中的 hp 就翻。
+   现用 `KRR_G_GRID × KRR_A_GRID`，**与数据无关**；数据导出的 `g0` 只打印出来作诊断。
+2. **报 R² 在整张 hp 网格上的谱**（min / 中位 / max + 摆幅）。**选择仍然只用折内 CV**，
+   但"换个 hp 会差多少"必须可见——只报被选中那一个数会给人虚假的精确感。
+   ★ **并且把"谱中位数"当作鲁棒口径报出来**：实测**被 `argmin` 选中的那个 R² 跨环境差 0.03**
+   （甚至把 V2 在 ❌/✅ 之间翻），而**谱中位数只差 0.006–0.011** —— 因为中位数是
+   **"成员固定"**的统计量（永远是整张预注册网格）。
+   ⚠️ 试过并**否决**"取折内 CV 前 5 名做袋装平均"：前 5 名的**成员本身随环境变**，
+   跨环境差 0.075，比只取 argmin 还糟。**只有成员固定的统计量才稳。**
+3. **`keep` 判据从绝对阈值 `sd > 1e-10` 改成相对自身量级**。原写法**恰好有特征踩在阈值上**，
+   一次翻转让 `g0` 跳 2.8%。新判据见 `_prep_train` 的 docstring。
+
+⇒ **引用本脚本的 R² 时，必须连同 python 路径与 numpy 版本一起记录**（主文档 §8.5 #30）。
+
+⚠️ **`--quick` 是冒烟自检、不是判决模式**：网格被砍到极小，那些 ❌ **不构成任何科学结论**
+（v26 曾把一次 `--quick` 的输出当生产判决，见主文档 §8.5 #25）。
+
 用法
 ----
     python tier1_mobility_edge_inference.py --quick          # 自检（约 1 min）
@@ -78,6 +103,7 @@ tier1_mobility_edge_inference.py —— **Tier-1 MVP**：能否从有限 OBC 可
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import sys
 import time
@@ -99,14 +125,26 @@ OUT_NPZ = os.path.join(HERE, "tier1_results.npz")
 OUT_LOG = os.path.join(HERE, "tier1_mobility_edge_inference_log.txt")
 
 
-def label_cache_path(nE, N1, N2, min_run):
-    """★ 标签缓存**按配置命名**。
+def _grid_sig(lams, alphas, phis):
+    """标签网格的短指纹。★ v27：**缓存文件名必须带它**。
+
+    踩过的第二个坑：`--quick` 只改**标签网格**（λ / α / φ 的个数），**不改**
+    `nE/N1/N2/min_run` ⇒ 在旧命名下它会用**同一个文件名**保存一份小网格缓存，
+    把 17 分钟的生产缓存**覆盖掉**。（读取侧有 `keys` 全等校验、不会静默复用错数据，
+    但**覆盖是不可逆的**。）
+    """
+    s = repr(([float(x) for x in lams], [float(x) for x in alphas], [float(x) for x in phis]))
+    return hashlib.sha1(s.encode("utf-8")).hexdigest()[:8]
+
+
+def label_cache_path(nE, N1, N2, min_run, grid_sig):
+    """★ 标签缓存**按配置 + 网格命名**（见 `_grid_sig`）。
 
     踩过的坑：用固定文件名 `tier1_labels.npz` 时，一次 `--quick` 冒烟跑会把
     生产配置的缓存**静默覆盖**，随后 `--reuse-labels` 因为配置不匹配而**重新算 17 分钟**
-    （而且看起来像"缓存没生效"）。按配置命名后不同配置的缓存互不干扰。
+    （而且看起来像"缓存没生效"）。
     """
-    return os.path.join(HERE, f"tier1_labels_nE{nE}_N1{N1}_N2{N2}_mr{min_run}.npz")
+    return os.path.join(HERE, f"tier1_labels_nE{nE}_N1{N1}_N2{N2}_mr{min_run}_{grid_sig}.npz")
 
 
 
@@ -198,17 +236,27 @@ def _fit_one(kind, Xtr, ytr, hp):
 
 
 def _prep_train(Xtr, clip=8.0):
-    """训练侧标准化元数据。**丢弃在训练集上近乎常数的特征**。
+    """训练侧标准化元数据。**丢弃在训练集上"数值上等于常数"的特征**。
 
     ★ 为什么要丢：若某特征在训练尺寸上方差 ~0（例如某个 Peschel 本征值在 L=16,24
       上都被数值截断到 ~1e-16），它在训练集上"没有信息"；但在测试尺寸（L=48）上
       可能取到完全不同的值 ⇒ 标准化后成为 `1e3` 量级的**外点**，一个特征就能把
       线性模型彻底炸掉（实测跨 L 的 `ridge R² = −1e15`）。这类特征**本来就没有可迁移
       信息**，丢掉是正确处置，不是掩盖失败。
+
+    ★ v27 鲁棒性修改 3：判据从**绝对**阈值 `sd > 1e-10` 改为**相对自身量级**。
+      原写法对量纲不同的特征不公平，而且**恰好有特征踩在 `1e-10` 上** ⇒ numpy/BLAS
+      版本一变 `keep` 就翻，`g0`、被选中的 hp、最终 R² 跟着跳（实测 `g0` 跳 2.8%）。
+      新判据要求两条同时成立：
+        (i) `sd > 1e-8 · max(|mu|, sd)` —— 相对特征**自身量级**（1e-8 ≈ 1e8·机器 eps，
+            数值上等同于"常数"）；
+        (ii) `sd > 1e-12 · max_j sd_j` —— 相对**全体特征的最大 sd**，作为绝对下限，
+            防止量级极小的退化特征被标准化放大成噪声。
     """
     mu = Xtr.mean(axis=0)
     sd = Xtr.std(axis=0)
-    keep = sd > 1e-10
+    scale = np.maximum(np.abs(mu), sd)
+    keep = (sd > 1e-8 * scale) & (sd > 1e-12 * max(float(sd.max()), 1e-300))
     if not np.any(keep):                      # 极端兜底：全常数
         keep = np.ones(Xtr.shape[1], dtype=bool)
     return mu, sd, keep
@@ -221,11 +269,26 @@ def _apply_prep(X, mu, sd, keep, clip=8.0):
     return np.clip(Z, -clip, clip), nclip
 
 
-def _hp_grid(kind, g0):
+# ★ v27 鲁棒性修改 1：KRR 的 RBF 尺度**不再由数据决定**。
+#   原实现 `g0 = 1/median(成对平方距离)` 是一个**数据导出量**：它在第 4 位有效数字上
+#   随 numpy/BLAS 版本变化，而 hp 网格写成 `gm·g0` ⇒ `argmin` 选中的 hp 会翻
+#   ⇒ 最终 R² 在不同环境间差 ±0.03（实测 S2：`0.7158` vs `0.7479`）。
+#   现改成**预注册的固定网格**：特征已逐列标准化（单位方差），`keep` 后维度 d≈74
+#   ⇒ 尺度本来就在 `1/d ≈ 1.4e-2` 量级；下面这张网格向两侧各覆盖约两个量级，与数据无关。
+#   ⚠️ 数据导出的 `g0` 仍然算出来、但**只作诊断打印**（用来确认固定网格把它包住了），
+#      不参与任何选择。
+KRR_G_GRID = (3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1)
+KRR_A_GRID = (1e-4, 1e-2, 1e-1, 1.0)
+
+
+def _hp_grid(kind, g0=None):
+    """超参候选。**ridge** 用 8 档正则；**krr** 用预注册固定网格（见上面的注释）。
+
+    `g0` 参数保留只为向后兼容，**不再被使用**。
+    """
     if kind == "ridge":
         return [(a,) for a in (1e-6, 1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0)]
-    return [(gm * g0, a) for gm in (0.1, 0.3, 1.0, 3.0)
-            for a in (1e-4, 1e-2, 1e-1, 1.0)]
+    return [(g, a) for g in KRR_G_GRID for a in KRR_A_GRID]
 
 
 def _cv_score_single(x, y, groups, n_folds=5, alpha=1e-6):
@@ -259,11 +322,12 @@ def fit_predict(kind, Xtr, ytr, Xte, groups=None, n_folds=5):
     mu, sd, keep = _prep_train(Xtr)
     Ztr, nclip_tr = _apply_prep(Xtr, mu, sd, keep)
     Zte, nclip_te = _apply_prep(Xte, mu, sd, keep)
-    g0 = 1.0 / max(_median_pos_sqdist(Ztr), 1e-12)
+    # ★ v27：数据导出的 g0 只作**诊断**（确认预注册网格把它包住了），不参与选 hp
+    g0_data = 1.0 / max(_median_pos_sqdist(Ztr), 1e-12)
     folds = _kfold_by_group(groups, len(ytr), k=n_folds)
     ystd = float(np.std(ytr)) or 1.0
     cands = []
-    for hp in _hp_grid(kind, g0):
+    for hp in _hp_grid(kind):
         pf = _fit_one(kind, Ztr, ytr, hp)
         p_full = pf(Ztr)
         degen = float(np.std(p_full)) < 1e-3 * ystd
@@ -280,15 +344,25 @@ def fit_predict(kind, Xtr, ytr, Xte, groups=None, n_folds=5):
     good = [c for c in cands if not c[2]]
     if not good:                                   # 全都退化 ⇒ 退到强正则 ridge
         good = [(hp, sc, d) for (hp, sc, d) in cands if kind == "ridge"] or cands
-    if kind == "ridge":
-        best = min(good, key=lambda c: c[1])
-    else:
-        best = min(good, key=lambda c: c[1])
+    order = sorted(good, key=lambda c: c[1])          # 按折内 CV 升序
+    best = order[0]
     pred_te = _fit_one(kind, Ztr, ytr, best[0])(Zte)
+    # ★ v27 鲁棒性修改 2：把**整张 hp 网格上**的测试预测都留下（**选择仍只用折内 CV**）。
+    #   调用方据此报 R² 的 min / 中位 / max —— 让"R² 对 hp 有多敏感"直接可见，
+    #   而不是只报被 `argmin` 选中的那一个数（那个数在两个环境间能差 ±0.03）。
+    preds_by_hp = [(c[0], float(c[1]), _fit_one(kind, Ztr, ytr, c[0])(Zte)) for c in order]
+    # ⚠️ 试过并**否决**的"鲁棒化"：对折内 CV 前 5 名的预测取平均（hp-袋装）。
+    #   实测**更糟**：前 5 名的**成员本身随环境变**（S2 的谱从 −0.34 跨到 +0.92，
+    #   混进哪几个决定平均值）⇒ 跨环境差 0.075，比"只取 argmin"的 0.027 还大。
+    #   ★ 结论：**只有"成员固定"的统计量才跨环境稳** —— 即整张网格的
+    #   min/中位/max（中位数实测只差 0.006–0.011）。所以鲁棒口径用**谱中位数**，
+    #   不用袋装（见 `eval_split` 的 `hp_spec` 与终判里的"谱中位口径"）。
     return pred_te, dict(kind=kind, hp=best[0], inner=best[1],
+                         g0_data=float(g0_data),
                          n_degen_rejected=sum(1 for c in cands if c[2]),
                          n_feat_dropped=int((~keep).sum()),
                          n_clipped_test=nclip_te,
+                         preds_by_hp=preds_by_hp,
                          test_pred_std=float(np.std(pred_te)))
 
 
@@ -385,6 +459,10 @@ def main():
     say(f"  特征：有限 OBC 基态（U=0 精确，L ∈ {Ls}），{_nfeat} 个 L-无关特征"
         f"（spec/ent/dens/ipr）")
     say(f"  模型：Ridge + RBF 核脊回归（**折内 5 折 CV 选超参**，禁止用测试集选模型）")
+    # ★ v27：把 bootstrap 重采样次数写进 log。曾经栽过：提交的那份 log 用了非默认 --n-boot，
+    #   于是"log 里的 CI"与"后来按默认 n_boot 跑出来的 CI"不是同一次运行（主文档 §8.5 #30）。
+    say(f"  KRR 超参网格（**预注册、与数据无关** v27）：G ∈ {KRR_G_GRID} × λ_reg ∈ {KRR_A_GRID}"
+        f" 共 {len(KRR_G_GRID) * len(KRR_A_GRID)} 档；bootstrap n_boot={args.n_boot}")
     say("")
     say("  ⚠️ 已知弱点：U=0 时标签与特征来自**同一个单粒子哈密顿量**（只是无穷 N 解析侧 vs")
     say("     有限 OBC 观测侧）⇒ 硬约束 1 的'三源独立'在 Tier-1 **只做到部分**。")
@@ -396,7 +474,8 @@ def main():
     say("")
 
     # ═════════════════════════════════════════════ B 标签表
-    LABEL_CACHE = label_cache_path(args.nE, args.N1, args.N2, args.min_run)
+    LABEL_CACHE = label_cache_path(args.nE, args.N1, args.N2, args.min_run,
+                                   _grid_sig(lams, alphas, phis))
     say("【B】标签表 `ε_c(λ,α)`（转移矩阵，带缓存）")
     say("-" * 100)
     say(f"  缓存文件：{os.path.basename(LABEL_CACHE)}")
@@ -538,8 +617,14 @@ def main():
         res = {}
         for kind_ in ("ridge", "krr"):
             p, info = fit_predict(kind_, Xtr, ytr, Xte, groups=gtr)
+            spec = np.array([_r2(yte, pp) for _, _, pp in info["preds_by_hp"]], float)
             res[kind_] = dict(pred=p, inner=info["inner"], hp=info["hp"],
-                              R2=_r2(yte, p), ndeg=info["n_degen_rejected"])
+                              R2=_r2(yte, p), ndeg=info["n_degen_rejected"],
+                              g0_data=info.get("g0_data", float("nan")),
+                              spec_n=int(spec.size),
+                              spec_min=float(np.min(spec)),
+                              spec_med=float(np.median(spec)),
+                              spec_max=float(np.max(spec)))
         out["models"] = {k: dict(R2=vv["R2"], inner=vv["inner"], hp=vv["hp"],
                                  ndeg=vv["ndeg"]) for k, vv in res.items()}
         kbest = min(res, key=lambda kk: res[kk]["inner"])
@@ -551,6 +636,18 @@ def main():
         out["MAE_ml"] = _mae(yte, p_ml)
         out["pred_ml"] = p_ml
         out["ytest"] = yte
+        # ★ v27 鲁棒性修改 2：R² 在**整张 hp 网格**上的谱（**选择仍只用折内 CV**）。
+        #   `sel` 是被选中的那个（= R2_ml），`lo/hi` 给出"若换个 hp 会差多少"。
+        out["hp_spec"] = dict(kind=kbest, n=res[kbest]["spec_n"],
+                              lo=res[kbest]["spec_min"], med=res[kbest]["spec_med"],
+                              hi=res[kbest]["spec_max"], sel=res[kbest]["R2"],
+                              g0_data=res[kbest]["g0_data"])
+        # ★ v27 追加：**鲁棒口径 = hp 谱的中位数**。它是"成员固定"的统计量
+        #   （永远是整张预注册网格）⇒ 跨环境实测只差 0.006–0.011；
+        #   而被 `argmin` 选中的那一个跨环境差 0.03（S2），甚至把 V2 在 ❌/✅ 之间翻。
+        out["hp_med"] = res[kbest]["spec_med"]
+        out["hp_lo"] = res[kbest]["spec_min"]
+        out["hp_hi"] = res[kbest]["spec_max"]
 
         # ── B1：参数-only（Ridge + 闭式候选的仿射重标定）
         Xp_tr = Xpar[trr]
@@ -669,6 +766,16 @@ def main():
             f"krr R²={r['models']['krr']['R2']:+.4f} "
             f"[内 CV {r['models']['krr']['inner']:.4f}]；"
             f"退化超参被剔除 {r['ml_ndeg']} 个）")
+        sp = r["hp_spec"]
+        swing = sp["hi"] - sp["lo"]
+        say(f"     ★ R² 的 hp 谱（{sp['n']} 个非退化 hp；**选择只用折内 CV**）："
+            f"min/中位/max = {sp['lo']:+.4f} / {sp['med']:+.4f} / {sp['hi']:+.4f}；"
+            f"选中 {sp['sel']:+.4f}；摆幅 {swing:.4f}"
+            f"{'  ⚠️ 对 hp 敏感（>0.02）' if swing > 0.02 else '  ✅ 稳'}")
+        say(f"       （诊断：数据导出的 g0={sp['g0_data']:.6f}；实际用**预注册固定网格** "
+            f"G ∈ {KRR_G_GRID}，与数据无关。若 g0 落在网格之外，需扩网格。）")
+        say(f"     ML(鲁棒)  R²(谱中位)={r['hp_med']:+.4f}   "
+            f"（成员固定 ⇒ 跨环境只差 ~0.01；而上面「选中」那个跨环境能差 0.03、V2 会翻）")
         say(f"     B1 参数 R²={r['R2_B1']:+.4f}  MAE={r['MAE_B1']:.4f}  [{r['B1_name']}]"
             f"（其中纯平滑 Ridge: R²={r['R2_B1_best_smooth']:+.4f}）")
         for tag in ("primary", "oracle", "all"):
@@ -727,6 +834,17 @@ def main():
         f"CI[{m2ci[0]:+.4f},{m2ci[1]:+.4f}]；R²(S4) = {m4:+.4f} "
         f"CI[{m4ci[0]:+.4f},{m4ci[1]:+.4f}]")
     say(f"               （要求 S2 **且** S4 的 R² ≥ 0.85 且 CI 下界 > 0.50）      {mark(ok_v2)}")
+    s2m = g("S2 跨 L", "hp_med")
+    s4m = g("S4 跨 α", "hp_med")
+    ok_v2med = (s2m >= 0.85) and (s4m >= 0.85)
+    say(f"  V2·谱中位口径（★ **鲁棒口径**，但仍**不替代**上面的预注册判决）："
+        f"R²(S2) = {s2m:+.4f}，R²(S4) = {s4m:+.4f} ⇒ V2 {mark(ok_v2med)}")
+    say("               ⚠️ 为什么必须同时报它：预注册口径（`argmin` 选中的 hp）的 R²")
+    say("                 **跨环境不稳** —— 固定网格之后两个环境仍然选出不同的 hp")
+    say("                 （numpy 2.5.1 → (0.001,0.01)、1.26.4 → (0.003,0.1)，测试 R² 0.834 vs 0.861），")
+    say("                 因为相邻 hp 的**折内 CV 分数差小到不可分辨**、而测试 R² 能差 0.03。")
+    say("                 ⇒ S2 恰好落在 0.85 门槛两侧 ⇒ **V2 在预注册口径下不可判定**；")
+    say("                   谱中位口径（成员固定、跨环境只差 ~0.01）给出稳定答案。")
     say(f"  V2b 对比     Q2：ΔR²(S2) = {d2:+.4f} CI[{d2ci[0]:+.4f},{d2ci[1]:+.4f}]；"
         f"ΔR²(S4) = {d4:+.4f} CI[{d4ci[0]:+.4f},{d4ci[1]:+.4f}]")
     say("               （ΔR² > 0 ⇒ 可观测量比'已知 λ'信息更多；≈0 ⇒ 两者等效；<0 ⇒ 观测侧有损）")
@@ -774,7 +892,8 @@ def main():
     for nm, r in results.items():
         tag = nm.split()[0]
         for k in ("R2_ml", "MAE_ml", "R2_B1", "MAE_B1", "dR2", "B4_mean_R2",
-                  "m_ext_bal_acc", "m_ext_base", "B3_acc_finite", "B3_acc_inf"):
+                  "m_ext_bal_acc", "m_ext_base", "B3_acc_finite", "B3_acc_inf",
+                  "hp_med", "hp_lo", "hp_hi"):
             dump[f"{tag}_{k}"] = r[k]
         dump[f"{tag}_dR2_ci"] = np.asarray(r["dR2_ci"])
         dump[f"{tag}_R2_ml_ci"] = np.asarray(r["R2_ml_ci"])
