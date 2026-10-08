@@ -4,14 +4,28 @@
 >
 > **一页式索引：[`MEMORY_INDEX.md`](MEMORY_INDEX.md)**（第一站；含推荐读法、文件登记表、**六条**硬约束、已撤回结论速查、**大文件登记**、**未解决异常**）
 >
-> **主文档**：[`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) —— 当前 **v22**。
-> 读法：**§0**（主线修改）→ **§7 最后一条**（最新变更）→ **§8.5**（已撤回结论清单，引用前的过滤器）→ 再按需跳读。
+> **主文档**：[`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) —— 当前 **v26**。
+> 读法：**§0**（主线修改）→ **§7 最后一条**（最新变更）→ **§8.5**（已撤回结论清单，27 条，引用前的过滤器）→ 再按需跳读。
 >
 > **★ 主轴**：由「静态 SSH-Hubbard（标签 ≡ `sign(t2−t1)`）」改为
 > **「准周期（Aubry–André）hopping 调制 + 迁移率边」**，标签取**「局域/扩展」而非「拓扑」**
 > （拓扑边界是闭式几何平均 `v = w(1+√(1−λ²))/2` ⇒ 仍解析可约；只有迁移率边无闭式）。
 >
-> ### 🆕 2026-10-08 **v23：标签与度量定案 + 仓库重整**
+> ### 🆕 2026-10-09 **v26：C2/C3 v2 判决 + Tier-1 观测反演 + 文献对撞**（**结论有实质变化**）
+>
+> * ⚠️ **`α` 依赖不成立**：粗网格看到 `cover` 差 `+5.0 dE`，但**网格加密后符号翻转**且极差
+>   **萎缩到 `+1.0 dE`** ⇒ 证据指向 **`ε_c` 是 `(v,w,λ)` 的函数**（主文档 §3.3.11 A）。
+> * ⚠️ **`ε_c` 沿 λ 近似光滑一维函数**（4 阶多项式 R²=0.9904）⇒ **代理模型框架 (α) 死**：
+>   实测**给 λ** 的参数-only Ridge 在最难的跨 L 切分上就 `R²=0.955`。
+> * ✅ **观测反演框架 (β) 活着但不强**：**不给 λ**、只凭有限 OBC 观测量，跨 L `R²=0.716`、
+>   跨 α `R²=0.907` ⇒ 信息在，未到可发表强度。**V5 判死路径通过（≥0.50）⇒ Tier-2 值得投**。
+> * ★ **文献对撞**：`U=0` 的准周期 SSH 模型、拓扑边界闭式、存在迁移率边——**都已有发表**
+>   （[arXiv:2201.00988](https://ar5iv.labs.arxiv.org/html/2201.00988)）⇒ **科学内容在 `U≠0`**。
+> * 新增脚本：`aa_ssh/aa_ssh_lyap_engine.py`（共享引擎）、`aa_ssh_c2c3_phase_map_v2.py`、
+>   `aa_ssh_obc_features.py`、`tier1_mobility_edge_inference.py`；
+>   设计书兼对齐文档：[`aa_ssh/设计_Tier1观测反演_20261009.md`](aa_ssh/设计_Tier1观测反演_20261009.md)。
+>
+> ### 2026-10-08 **v23：标签与度量定案 + 仓库重整**
 >
 > * **主标签 = `ε_c(λ, α)`** —— **迁移率边位置**（有限、**尺寸无关**）。
 >   辅助：二分类「是否存在扩展态」；全局限域时用带心局域长度 `ξ = 1/γ(E≈0)`。
@@ -76,6 +90,14 @@ python aa_ssh/aa_ssh_localization_verdict.py        # 方法验证（on-site AA 
 python aa_ssh/aa_ssh_c2c3_phase_map.py              # (E,λ) 相图 + λ_c^loc(v/w) + α 依赖（闭式判决）
 python aa_ssh/aa_ssh_lyapunov_check.py --quick      # 尺寸无关判据 ξ_max(λ)
 
+# ★ v26 新增（2026-10-09）
+python aa_ssh/aa_ssh_c2c3_phase_map_v2.py --refine  # C2/C3 v2：稳健 ε_c + α 依赖两步判决（约 4 min）
+python aa_ssh/aa_ssh_obc_features.py --selftest     # Tier-1 特征提取器自检（不需要 QuSpin）
+python aa_ssh/tier1_mobility_edge_inference.py      # Tier-1：有限 OBC 观测 → ε_c（首次 17 min 算标签，之后走缓存约 1.5 min）
+python aa_ssh/tier1_mobility_edge_inference.py --reuse-labels
+# 与 QuSpin 多体 ED 对账（需 quspin 环境 py3.9）
+C:\Users\32493\miniconda3\envs\quspin_env\python.exe aa_ssh/aa_ssh_obc_features.py --quspin-check
+
 # 验证脚本（支撑已定结论；从任何 cwd 均可）
 python verify/ph_symmetry_check.py                  # 50 条判据：半满电子-空穴对称性
 python verify/berry_tbc_contrast_check.py           # TBC 标签机制最小对照
@@ -98,7 +120,7 @@ data_creation/
 ├── run.py                  仓库薄入口：环境自检 + 打印各轨道命令
 │        ↑ **顶层只剩这 5 个 .py**（2026-10-08 重整后）
 │
-├── aa_ssh/                 ★ v22/v23 主线：准周期 + 迁移率边（脚本 + README）
+├── aa_ssh/                 ★ v22/v23 主线：准周期 + 迁移率边（脚本 + README + Tier-1 设计书）
 ├── verify/                 可复现验证脚本（8 个，支撑已定结论）+ README
 ├── nonherm/                非厄米支线（已后置）+ README
 ├── report_tools/           出图 / PPT 工具 + README

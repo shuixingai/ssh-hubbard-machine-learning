@@ -56,3 +56,5 @@ _smoke*
 # 后台运行残留
 *.pid
 *.err
+.dsh_commit_msg.txt
+.dsh_commit_*.txt

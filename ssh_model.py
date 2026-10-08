@@ -91,9 +91,26 @@ class SSHModel:
         symmetry of the *interacting* problem.  Useful as an independent
         knob that reshuffles correlation (Mottness) without moving the
         non-interacting band structure.
+    hoppings : array_like or None
+        ★ **Arbitrary bond amplitudes**, length ``L-1``, bond ``i`` joining
+        sites ``i`` and ``i+1``.  When given, it **replaces** the
+        alternating ``t1/t2`` pattern entirely (``t1``/``t2`` are then used
+        only as nominal labels).  This is what makes the **quasi-periodic
+        (Aubry–André) hopping modulation** reachable:
+
+            H = -v Σ_n (a†_n b_n + h.c.) - Σ_n w_n (b†_n a_{n+1} + h.c.)
+            w_n = w (1 + λ cos(2π α n + φ)),   v uniform
+
+        with site convention ``2n → a_n``, ``2n+1 → b_n``, so
+        ``hoppings[2n] = v`` (intra-cell) and ``hoppings[2n+1] = w_n``
+        (inter-cell).  Use :meth:`from_quasiperiodic` instead of building
+        this by hand.  ⚠ With quasi-periodic hopping the crystalline
+        **winding number is undefined** — :meth:`compute_winding_number`
+        raises rather than returning a meaningless 0/1.
     """
 
-    def __init__(self, L, t1, t2, U, V=0.0, Delta=0.0, mu=0.0, DeltaU=0.0):
+    def __init__(self, L, t1, t2, U, V=0.0, Delta=0.0, mu=0.0, DeltaU=0.0,
+                 hoppings=None):
         if L % 2 != 0:
             raise ValueError("L must be even for half-filling.")
         self.L = L
@@ -104,6 +121,21 @@ class SSHModel:
         self.Delta = Delta
         self.mu = mu
         self.DeltaU = DeltaU
+
+        # ★ arbitrary / quasi-periodic bond amplitudes (length L-1)
+        if hoppings is None:
+            self.hoppings = None
+        else:
+            hop = np.asarray(hoppings, dtype=np.float64).ravel()
+            if hop.size != L - 1:
+                raise ValueError(
+                    f"hoppings must have length L-1 = {L - 1}; got {hop.size}")
+            if np.any(hop <= 0):
+                raise ValueError(
+                    "hoppings must be strictly positive (a zero/negative bond "
+                    "cuts the chain and makes the model non-adiabatic).")
+            self.hoppings = hop
+        self.qp = None          # filled in by from_quasiperiodic()
 
         # caches (cleared on parameter change if needed — here immutable)
         self._basis = None
@@ -116,8 +148,91 @@ class SSHModel:
     # ── helper ───────────────────────────────────────────────────────
 
     def _hopping_amplitudes(self):
-        """Return list of length L-1 with alternating t1 / t2."""
+        """Bond amplitudes for the **open** chain, length ``L-1``.
+
+        Alternating ``t1`` (intra-cell, bond ``2n``) / ``t2`` (inter-cell,
+        bond ``2n+1``) unless an explicit ``hoppings`` array was supplied.
+        """
+        if self.hoppings is not None:
+            return list(self.hoppings)
         return [self.t1 if i % 2 == 0 else self.t2 for i in range(self.L - 1)]
+
+    def _tbc_hopping_amplitudes(self):
+        """Bond amplitudes **including** the periodic boundary bond, length ``L``.
+
+        Bond ``L-1`` wraps site ``L-1`` back to site ``0``.  For the uniform
+        SSH chain this is ``t2`` (the inter-cell bond, since ``L`` is even);
+        for a quasi-periodic chain it is ``w_{N_cell-1}``, the *next* value
+        of the modulation sequence — exactly what makes the ring a genuine
+        continuation of the sequence rather than a seam.
+        """
+        if self.hoppings is None:
+            return [self.t1 if i % 2 == 0 else self.t2 for i in range(self.L)]
+        if self.qp is not None:
+            bdry = self.qp["w_boundary"]
+        else:
+            bdry = float(self.hoppings[-1])
+        return list(self.hoppings) + [bdry]
+
+    @classmethod
+    def from_quasiperiodic(cls, L, v, w, lam, alpha, phi=0.0, U=0.0, **kwargs):
+        """★ **Off-diagonal Aubry–André SSH** (v22/v23 main line).
+
+        ``H = -v Σ_n (a†_n b_n + h.c.) - Σ_n w_n (b†_n a_{n+1} + h.c.)``
+        with ``w_n = w (1 + λ cos(2π α n + φ))`` and **v uniform**.
+
+        Parameters
+        ----------
+        L : int
+            Number of sites (even).  ``L/2`` unit cells.
+        v : float
+            Uniform intra-cell hopping (``t1`` slot).
+        w : float
+            Mean inter-cell hopping (``t2`` slot).
+        lam : float
+            Modulation strength λ ∈ [0, 1).  ⚠ keep ``λ ≤ 0.99``: at the
+            golden ratio ``1 + λcos(2παn)`` can get as small as ~1e-9
+            (three-distance theorem) and the transfer matrix becomes
+            ill-conditioned.
+        alpha : float
+            Irrational (or rational, as a control) modulation frequency.
+        phi : float
+            Phase.  The *topological* boundary is φ-independent; the
+            *localization* boundary is not necessarily.
+        U : float
+            Hubbard interaction (Tier 2 needs U ≠ 0).
+
+        Returns
+        -------
+        SSHModel
+        """
+        if L % 2 != 0:
+            raise ValueError("L must be even.")
+        if not (0.0 <= lam < 1.0):
+            raise ValueError(f"lam must be in [0, 1); got {lam}")
+        ncell = L // 2
+        idx = np.arange(ncell + 1)
+        wn = w * (1.0 + lam * np.cos(2.0 * np.pi * alpha * idx + phi))
+        hop = np.empty(L - 1, dtype=np.float64)
+        for i in range(L - 1):
+            hop[i] = v if i % 2 == 0 else wn[(i - 1) // 2]
+        m = cls(L, v, w, U, hoppings=hop, **kwargs)
+        m.qp = dict(v=float(v), w=float(w), lam=float(lam), alpha=float(alpha),
+                    phi=float(phi), w_boundary=float(wn[ncell]))
+        return m
+
+    def geometric_mean_w(self):
+        """``GM(w_n)`` over the inter-cell bonds actually present (OBC chain).
+
+        Closed-form topological criterion: edge zero modes exist ⇔
+        ``GM(w_n) > v``.  For ``w_n = w(1+λcos(2παn+φ))`` in the
+        thermodynamic limit this is ``w(1+√(1−λ²))/2``, **φ-independent**.
+        """
+        t = np.asarray(self._hopping_amplitudes(), dtype=np.float64)
+        inter = t[1::2]                      # bonds 1, 3, 5, … (inter-cell)
+        if inter.size == 0:
+            return float("nan")
+        return float(np.exp(np.log(inter).mean()))
 
     def _build_basis(self):
         """Half-filled (N_up = N_down = L/2) spinful-fermion basis."""
@@ -626,7 +741,7 @@ class SSHModel:
 
         L = self.L
         # Hopping amplitude for each bond (including the PBC boundary bond)
-        t = [self.t1 if i % 2 == 0 else self.t2 for i in range(L)]
+        t = self._tbc_hopping_amplitudes()
 
         # ── Hopping (bonds 0 … L-2: same as OBC) ─────────────────────
         hop_right = [[t[i], i, i + 1] for i in range(L - 1)]
@@ -723,7 +838,7 @@ class SSHModel:
         theta_vals = np.linspace(0, 2 * np.pi, n_theta, endpoint=False)
 
         # Hopping amplitudes for all bonds (incl. boundary bond)
-        t = [self.t1 if i % 2 == 0 else self.t2 for i in range(L)]
+        t = self._tbc_hopping_amplitudes()
 
         occ_list = []  # list of (L, L/2) occupied eigenvector sets
         gaps = []
@@ -889,7 +1004,23 @@ class SSHModel:
             Winding number (0 or 1).
         zak_phase : float
             Winding-number Zak phase = π·W (mod 2π).
+
+        Raises
+        ------
+        ValueError
+            If the model was built with an explicit ``hoppings`` array
+            (quasi-periodic modulation): a **winding number is not defined**
+            for a quasi-periodic chain — there is no compact Brillouin zone
+            to wind around.  Use :meth:`geometric_mean_w` together with the
+            closed-form criterion ``GM(w_n) > v`` instead.  Raising here is
+            deliberate: returning a meaningless 0/1 would silently poison a
+            dataset.
         """
+        if self.hoppings is not None:
+            raise ValueError(
+                "winding number is undefined for a quasi-periodic hopping "
+                "array; use geometric_mean_w() and the criterion GM(w_n) > v "
+                "(see the v22/v23 main line in aa_ssh/README.md)")
         if abs(self.t2) > abs(self.t1):
             W = 1
         else:
