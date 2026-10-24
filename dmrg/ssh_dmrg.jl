@@ -30,17 +30,21 @@ using Dates
 
 function build_ssh_hubbard_hamiltonian(sites::Vector{<:Index},
                                         t1::Float64, t2::Float64,
-                                        U::Float64, V::Float64=0.0)
+                                        U::Float64, V::Float64=0.0;
+                                        hoppings=nothing)
     """Build OpSum for SSH-Hubbard model at half-filling.
 
     V is the nearest-neighbour Coulomb repulsion V Σ n_i n_{i+1}.
+
+    If `hoppings` (length N-1) is supplied, bond j uses `hoppings[j]` instead of
+    the alternating t1/t2 (quasi-periodic path, Tier-2 P0-1).
     """
     N = length(sites)
     os = OpSum()
 
-    # Alternating hopping
+    # Alternating (or explicit) hopping
     for j in 1:(N - 1)
-        t = isodd(j) ? t1 : t2
+        t = hoppings === nothing ? (isodd(j) ? t1 : t2) : hoppings[j]
         os += -t, "Cdagup", j, "Cup", j + 1
         os += -t, "Cdagup", j + 1, "Cup", j
         os += -t, "Cdagdn", j, "Cdn", j + 1
@@ -64,15 +68,39 @@ end
 
 
 # ══════════════════════════════════════════════════════════════════════
+#  1b. Quasi-periodic hopping (off-diagonal AA-SSH)
+# ══════════════════════════════════════════════════════════════════════
+
+function qp_hoppings(L::Int, v::Float64, w::Float64, lam::Float64,
+                     alpha::Float64, phi::Float64=0.0)
+    """Off-diagonal AA-SSH bond amplitudes, 1-based, length L-1.
+
+    Matches Python `ssh_model.SSHModel.from_quasiperiodic(L, v, w, lam, alpha, phi)
+    ._hopping_amplitudes()` element-wise (Tier-2 design §1 for the 0<->1-based
+    convention):
+        bond j (1-based, connects site j and j+1):
+          j odd  -> intra-cell  v
+          j even -> inter-cell  w_{(j-2)÷2}   (w_n with n starting at 0)
+    Returns `(hoppings, wn)`; wn has ncell+1 entries (extra one for the PBC bond).
+    """
+    ncell = L ÷ 2
+    wn = [w * (1.0 + lam * cos(2.0 * pi * alpha * (n - 1) + phi)) for n in 1:(ncell + 1)]
+    hoppings = [isodd(j) ? v : wn[(j - 2) ÷ 2 + 1] for j in 1:(L - 1)]
+    return hoppings, wn
+end
+
+
+# ══════════════════════════════════════════════════════════════════════
 #  2. DMRG solver
 # ══════════════════════════════════════════════════════════════════════
 
 function run_dmrg_for_sector(sites::Vector{<:Index}, t1::Float64,
                               t2::Float64, U::Float64; V::Float64=0.0,
+                              hoppings=nothing,
                               n_up=nothing, n_dn=nothing,
                               maxdim=[20, 60, 100, 200, 400, 600, 800, 1000],
                               nsweeps=8, cutoff=1e-8, noise_scale=1e-6,
-                              outputlevel=0, seed=42)
+                              outputlevel=0, seed=42, observer=nothing)
     """
     Run DMRG for SSH-Hubbard model in a given particle-number sector.
 
@@ -91,7 +119,7 @@ function run_dmrg_for_sector(sites::Vector{<:Index}, t1::Float64,
     Random.seed!(seed)
 
     # Build Hamiltonian (with optional nearest-neighbour V)
-    os = build_ssh_hubbard_hamiltonian(sites, t1, t2, U, V)
+    os = build_ssh_hubbard_hamiltonian(sites, t1, t2, U, V; hoppings=hoppings)
     H = MPO(os, sites)
 
     # Initial product state at half-filling
@@ -115,15 +143,33 @@ function run_dmrg_for_sector(sites::Vector{<:Index}, t1::Float64,
             filled_dn += 1
         end
     end
+    # ★ Tier-2 修正：n_up+n_dn > N（电荷隙的 N+1 扇区）需双占据，把剩余电子叠到已有格点上
+    for j in 1:N
+        if filled_up < n_up && state[j] == "Dn"
+            state[j] = "UpDn"; filled_up += 1
+        elseif filled_up < n_up && state[j] == "Emp"
+            state[j] = "Up"; filled_up += 1
+        end
+        if filled_dn < n_dn && state[j] == "Up"
+            state[j] = "UpDn"; filled_dn += 1
+        elseif filled_dn < n_dn && state[j] == "Emp"
+            state[j] = "Dn"; filled_dn += 1
+        end
+    end
 
     psi0 = randomMPS(sites, state, min(10, min(n_up + n_dn, 2N - n_up - n_dn) + 1))
 
     # Noise schedule
     noise = [noise_scale * (0.1)^(s - 1) for s in 1:nsweeps]
 
-    # DMRG
-    energy, psi = dmrg(H, psi0; nsweeps, maxdim, cutoff=cutoff,
-                        noise=noise, outputlevel=outputlevel)
+    # DMRG（observer 可选；G3 用 DMRGObserver 记录逐 sweep 能量/截断误差）
+    if observer === nothing
+        energy, psi = dmrg(H, psi0; nsweeps, maxdim, cutoff=cutoff,
+                            noise=noise, outputlevel=outputlevel)
+    else
+        energy, psi = dmrg(H, psi0; nsweeps, maxdim, cutoff=cutoff,
+                            noise=noise, outputlevel=outputlevel, observer=observer)
+    end
 
     return energy, psi
 end
@@ -440,6 +486,6 @@ function main()
     )
 end
 
-if !isdefined(Base, :active_repl)
+if abspath(PROGRAM_FILE) == @__FILE__
     main()
 end

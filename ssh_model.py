@@ -217,8 +217,12 @@ class SSHModel:
         for i in range(L - 1):
             hop[i] = v if i % 2 == 0 else wn[(i - 1) // 2]
         m = cls(L, v, w, U, hoppings=hop, **kwargs)
+        # Bond L-1 closes the ring: it continues the modulation sequence with
+        # its *next* value w_{N_cell-1} (see _tbc_hopping_amplitudes docstring).
+        # Was wn[ncell] (= w_0 again) until 2026-10-12, which put a seam on the
+        # ring.  wn has ncell+1 entries, so index ncell-1 is the next one.
         m.qp = dict(v=float(v), w=float(w), lam=float(lam), alpha=float(alpha),
-                    phi=float(phi), w_boundary=float(wn[ncell]))
+                    phi=float(phi), w_boundary=float(wn[ncell - 1]))
         return m
 
     def geometric_mean_w(self):
