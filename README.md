@@ -140,7 +140,10 @@ data_creation/
 ├── kernel_ml_utils.py      共享 kernel / SVM / CV 层
 ├── build_topo_dataset.py   γ_up 拓扑标签（TBC Berry phase）
 ├── run.py                  仓库薄入口：环境自检 + 打印各轨道命令
-│        ↑ **顶层只剩这 5 个 .py**（2026-10-08 重整后）
+│        ↑ **顶层 5 个生产入口 .py**（2026-10-08 重整后）
+│          ＋ 一次性探针（不进生产链，但结论靠它们复核）：
+│          `B_benchmark_probe` / `mb_berry_probe` / `resta_bias_probe` / `zl_mb_probe` /
+│          `bulk_gap_probe` / `delta_map` / `ff_es` / `kernel_acc_check`
 │
 ├── aa_ssh/                 ★ v22/v23 主线：准周期 + 迁移率边（脚本 + README + Tier-1 设计书）
 ├── verify/                 可复现验证脚本（8 个，支撑已定结论）+ README
@@ -150,6 +153,9 @@ data_creation/
 ├── report_classical5/      ① 论文报告产物
 ├── qiskit_simulation/      ②③ 量子路线（特征图 / DQAP / 三栏对决）
 ├── dmrg/                   Julia DMRG（ITensors，Project/Manifest 已锁）
+├── a_route/                ★ 2026-11 A 路线：论文骨架 `A_paper_skeleton.md` + 缺口表 `A_gap_table_20261124.md`
+├── QME_1D04/               ★ 1D-04 键调制 XXZ 的文献/对照笔记
+├── SmoQyDQMC/              ★ DQMC 数据供给支线（pilot → checkpoint → hst），与 `aa_ssh` 无依赖
 ├── archive/                已归档：pilots/ probes/ verification/ 4picture/ **legacy_analysis/**
 ├── environment.yml + requirements-qiskit.txt
 └── *.npz                   数据集（见下）
