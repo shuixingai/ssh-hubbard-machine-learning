@@ -720,7 +720,7 @@ class SSHModel:
 
     # ── Twisted boundary condition Hamiltonian ─────────────────────────
 
-    def build_tbc_hamiltonian(self, theta):
+    def build_tbc_hamiltonian(self, theta, spin="both"):
         """Build Hamiltonian with twisted periodic boundary condition.
 
         The boundary condition c_{i+L} = e^{iθ} c_i is implemented as a
@@ -734,6 +734,13 @@ class SSHModel:
         ----------
         theta : float
             Twist angle (magnetic flux through the ring).
+        spin : {"both", "up", "down"}
+            ★ 2026-11-03 新增。默认 "both" = 两个自旋都拧（= 原来的行为；半满 SU(2)
+            下总 Berry 相恒为 0，见 compute_mb_zak_phase 的警告，所以那个函数不能用）。
+            "up" / "down" = **只给一个自旋加扭相**，另一个自旋仍按普通 PBC 闭合。
+            这是 Z2 不变量需要的口径：γ_↑ = 2π P_↑，P_↑ ∈ {0, 1/2} ⇒ γ ∈ {0, π}。
+            U=0 时它应当精确退回单粒子 Zak 相（v29 审计：λ_topo 处精确翻转、
+            四个尺寸翻转点相同）—— 这就是验证闸门。
 
         Returns
         -------
@@ -747,26 +754,39 @@ class SSHModel:
         # Hopping amplitude for each bond (including the PBC boundary bond)
         t = self._tbc_hopping_amplitudes()
 
-        # ── Hopping (bonds 0 … L-2: same as OBC) ─────────────────────
-        hop_right = [[t[i], i, i + 1] for i in range(L - 1)]
-        hop_left  = [[t[i], i + 1, i] for i in range(L - 1)]
+        # ── 普通闭合环（无扭相）：OBC 键 + 平的边界键 ────────────────
+        ref_right = [[t[i], i, i + 1] for i in range(L - 1)]
+        ref_left  = [[t[i], i + 1, i] for i in range(L - 1)]
+        ref_right.append([t[L - 1], L - 1, 0])
+        ref_left.append([t[L - 1], 0, L - 1])
 
-        # ── Twisted boundary bond (L-1 → 0) ──────────────────────────
-        hop_right.append(
-            [t[L - 1] * np.exp(1j * theta), L - 1, 0]
-        )
-        hop_left.append(
-            [t[L - 1] * np.exp(-1j * theta), 0, L - 1]
-        )
+        # ── 扭相环（边界键带 e^{±iθ}）───────────────────────────────
+        tw_right = [[t[i], i, i + 1] for i in range(L - 1)]
+        tw_left  = [[t[i], i + 1, i] for i in range(L - 1)]
+        tw_right.append([t[L - 1] * np.exp(1j * theta), L - 1, 0])
+        tw_left.append([t[L - 1] * np.exp(-1j * theta), 0, L - 1])
+
+        # ── 按 spin 选择哪一支被扭（另一支照常闭合）──────────────────
+        if spin == "both":
+            up_right, up_left = tw_right, tw_left
+            dn_right, dn_left = tw_right, tw_left
+        elif spin == "up":
+            up_right, up_left = tw_right, tw_left
+            dn_right, dn_left = ref_right, ref_left
+        elif spin == "down":
+            up_right, up_left = ref_right, ref_left
+            dn_right, dn_left = tw_right, tw_left
+        else:
+            raise ValueError(f"spin must be 'both'|'up'|'down', got {spin!r}")
 
         # ── Hubbard U ─────────────────────────────────────────────────
         U_term = [[self.U, i, i] for i in range(L)]
 
         static = [
-            ["+-|", hop_right],      # c†_{↑,i} c_{↑,j}
-            ["+-|", hop_left],
-            ["|+-", hop_right],      # c†_{↓,i} c_{↓,j}
-            ["|+-", hop_left],
+            ["+-|", up_right],       # c†_{↑,i} c_{↑,j}
+            ["+-|", up_left],
+            ["|+-", dn_right],       # c†_{↓,i} c_{↓,j}
+            ["|+-", dn_left],
             ["n|n", U_term],         # U n↑_i n↓_i
         ]
 
