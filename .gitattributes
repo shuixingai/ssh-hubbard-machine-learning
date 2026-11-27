@@ -1,0 +1,5 @@
+# 2026-11-27：本机 core.autocrlf=true。.sh / .jl 要 scp 到 Linux 服务器跑，
+# 一旦签出成 CRLF 就报 $'\r': command not found ⇒ 这两类按文件类型钉死 LF。
+# 索引里的 blob 本来就是 LF，所以本条不产生内容变更，只是防止将来签出被转成 CRLF。
+*.sh text eol=lf
+*.jl text eol=lf
