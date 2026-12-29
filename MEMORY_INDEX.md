@@ -7,9 +7,14 @@
 > v27：α 判决反转 + Tier-1 数字的环境摆幅；v24：文档精简 + 仓库重整；v23：C 系列判决 + ML 标签/度量定案）
 > **维护规则**：任何记忆文件新增/改版本，都要回来更新本页；本页只做索引，**不放结论**。
 >
+> **2026-12-17 更新**：F1-1 最小 ED pilot 已跑完并封档（工程 PASS；当前 L=6/8 设置无可靠量子核优势）；结果记忆见 `.claude\projects\C--Users-32493\memory\ssh-ml\f1-ed-pilot-result.md`，程序/结果见 `f1_ed_pilot\`。本页 §0 等旧主线内容早于该轮，不覆盖它。
+>
 > **2026-11-27 增**：§3 加了 `SmoQyDQMC/DQMC_记忆_20261127.md`（DQMC 数据供给支线，与 `aa_ssh` 主线无依赖）。
 > **2026-11-27 增**：主轴已转到 **A 路线**（1D 无公度键调制 → CDW 边界，T2、非 ML 论文）⇒
-> 入口是 `a_route/A_paper_skeleton.md` + `a_route/A_gap_table_20261124.md`；`aa_ssh` 那条轴**收口为负结果**。
+> 入口是 `a_route/A_paper_skeleton.md` + `a_route/A_gap_table_20261124.md`。
+> `aa_ssh` 那条轴：**作为 ML 创新点收口为负结果**（闭式标签、ML 无增量）；但**物理主线**（迁移率边 `ε_c(λ,α)`，无闭式）**仍活**——主轴让位给 A 路线、Tier-2 物理验证**未排期**。
+>
+> **⚠️ 本页（v31）mtime 停在 2026-11-27**；此后进展**不在本页**：`QME_1D04/`（300+ json、`M_fit.json`、`figM1_phase_lambda_V_55_56.png` / `figM2_2K_V_locator.png`、`bond_modulated_xxz.md`）、`dmrg/` 新脚本（`gap_type_audit.jl`、`spin_gap_qp.jl`、`neutral_gap_qp.jl`、`dump_pt.jl`、`scan_entropy.sh`）。**只指路、不放结论。**
 >
 > ### ⚠️ § 编号搬迁规则（2026-10-08，v24，**引用前必读**）
 >
@@ -87,10 +92,10 @@
 
 | | |
 |---|---|
-| **主文档** | [`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) —— 当前 **v24**（约 1130 行） |
+| **主文档** | [`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) —— 当前 **v24**（约 1931 行） |
 | **读法** | ① 开头 **「章节搬迁对照表」**（v24 新加，防止 § 引用失效） → ② **§0** 主线修改 → ③ **§7** 速查表（最新变更） → ④ **§8.5**（已撤回结论清单，引用前的过滤器） → ⑤ **§3.3.10**（C 系列判决 + ML 标签/度量定案） → ⑥ 要细节再跳读 |
 | **跨模型接口** | 主文档 **§8**（规范位置、文件登记表、权威划分、冲突仲裁规则、给 Claude 侧留的插口） |
-| **不要** | 不要从头顺序精读（v24 后约 1130 行；v24 前是 2830 行） |
+| **不要** | 不要从头顺序精读（v24 后约 1931 行；v24 前是 2830 行） |
 
 ---
 
@@ -100,7 +105,7 @@
 data_creation/
 ├── MEMORY_INDEX.md                        ★ 本页（第一站）
 ├── README.md                              仓库总览 / 环境 / 数据文件
-├── 主线修正备忘_相分类信息含量审计_20260928.md   ★ 主文档 **v24**（约 1130 行）
+├── 主线修正备忘_相分类信息含量审计_20260928.md   ★ 主文档 **v24**（约 1931 行）
 ├── 变更记录_全文.md                        v1–v23 逐条长记录（v24 从主文档 §7 搬出）
 ├── 方案_三栏三步走.md                      王远峰口径（**未与王远峰确认前不要按 v22/v23 改**）
 ├── 方案B_Z2标签_实现与验证记录_20260929.md   （已失败，保留作错误记录）
@@ -117,6 +122,10 @@ data_creation/
 ├── floquet/         Floquet 支线（**已归档**；6 脚本 + 3 日志 + README + **结论存档**）
 ├── qiskit_simulation/   ②③ 量子路线（12 py + npz + DQAP 329MB 态网格）
 ├── dmrg/            Julia DMRG（ITensors）
+├── a_route/           ★ 2026-11 A 路线：论文骨架 `A_paper_skeleton.md` + 缺口表 `A_gap_table_20261124.md`
+├── QME_1D04/          ★ 1D-04 键调制 XXZ：`bond_modulated_xxz.md` + `runs/` 数据（300+ json、`M_fit.json`、figM1/figM2 相图）
+├── QCNN/              ★ 2026-12 QCNN 机制 pilot（QCNN-0→11）：入口 `QCNN/README.md`，记忆 `QCNN/memory/`，证据 `QCNN/results/`
+├── SmoQyDQMC/         ★ DQMC 数据供给支线（pilot → checkpoint → hst），与 `aa_ssh` 主线无依赖
 ├── archive/         已归档：pilots/ 4picture/ legacy_analysis/（**probes/ 与 verification/ 已于 v25 删除**）+ **已排除方向**.md
 └── figures/  figure_spectrum/  report_final/  report_classical5/  logs/
 ```
@@ -181,7 +190,9 @@ data_creation/
 | [`archive/README`](README.md) | 已归档基建（含 `legacy_analysis/`） | 考古 | 不参与主流程 |
 | [`README.md`](README.md) | 仓库总览 / 环境 / 数据文件 | 搭环境、找数据 | 其"下一步任务"块是 2026-10-02 的旧版 |
 | [`SmoQyDQMC/DQMC_记忆_20261127.md`](SmoQyDQMC/DQMC_记忆_20261127.md) | ★ **SmoQyDQMC 最小试点**（机器学习侧的数据供给）：pilot(sign) → checkpoint(`jld2`) → `hst_last.jls`，三段全通 | 要接"辅助场构型 → CNN"这条线、或重跑 DQMC 时 | 它只证明**管线通了**，不证明构型能喂 CNN（标签从哪来、训练/验证怎么切，都没做）；**服务器上的脚本参数与本地镜像不一致**（本地 `run_hubbard_checkpoint.jl` 仍是 `checkpoint_freq = 0.02` / `N_measurements = 1000` 的必失败旧版） |
-| *（待填 Claude 侧记忆文件）* | | | |
+| [`QME_1D04/bond_modulated_xxz.md`](QME_1D04/bond_modulated_xxz.md) | ★ **QME 试点**（1D-04 bond-modulated XXZ = claim L）：slice λ=0/0.85 + 中间 λ 网格、相图 | 查 QME 数据/相图/可行性 | 数据在 `runs/`（300+ json、`M_fit.json`、figM1/figM2）；slice 只覆盖 claim L，不覆盖 claim S |
+| [`QCNN/README.md`](QCNN/README.md) | ★ **QCNN 机制 pilot（QCNN-0→11）**：过渡带框架（饱和区/死区/过渡带）、N80 测量预算、swap 核 vs xrow 特征端、聚类；主表 `QCNN11_compare_g002_jitter03_交叉对照_总表.md` | 查 QCNN 任何结论/复现/数据 | 结论限于 isoTNS `W(g)` 3×3 PBC 单一任务；记忆在 `QCNN/memory/INDEX.md` |
+| **v28–v31 正文**（第一站只到 v27） | 见 `.claude\projects\C--Users-32493\memory\ssh-ml\` 下：`tier2-step0-result-and-wrap-bug.md`、`tbc-audit-and-resolution-artifacts.md`、`tier1-label-resolution-control.md`、`tier2-qp-dmrg-gates.md` | 换助手/换模型时按横幅版本号跳读 | 四个文件在 .claude 侧，mtime 均晚于本页（10-13~11-12） |
 
 ---
 

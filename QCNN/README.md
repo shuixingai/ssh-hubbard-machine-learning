@@ -10,9 +10,12 @@
 | swap 核 | 64 pair-shots | 0.73（Gtr8 0.81） | **59.1 pair-shots** | **≈7,095** |
 | xrow + classic_cnn | 4096 sample-shots | 0.72（Gtr8 0.84） | **3373 shots** | ≈161,925 |
 | xrow + ridge | 4096 sample-shots | 0.71（Gtr8 0.81） | **3761 shots** | ≈180,531 |
-| xrow + qcnn_pooling | 4096 sample-shots | 0.72（Gtr8 0.80） | 未达（0.797） | 196,608 @4096 |
-| equivariant / nonlocal QCNN | 4096 sample-shots | 0.64 / 0.61（Gtr8） | 未达 | 196,608 @4096 |
+| xrow + qcnn_pooling | 4096 sample-shots | 0.72（Gtr8 0.80） | 未达（Gtr8 0.797） | 196,608 @4096 |
+| xrow + rbf_svm / knn | 4096 sample-shots | 0.76 / 0.74（Gtr8 0.77 / 0.77） | 未达（Gtr8 0.766） | 196,608 @4096 |
+| equivariant / nonlocal QCNN | 4096 sample-shots | 0.63 / 0.65（Gtr8 0.64 / 0.61） | 未达 | 196,608 @4096 |
 | exact 保真度核 | statevector oracle | 1.00 | N/A | — |
+
+> 口径：表中“精度”= 对同一预算档下的全部 cell（该档 × Gtr 2/4/8 × 4 seeds）取均值，用于和 N80 判据（同一 `n80` 字段）对齐；只取 Gtr8 的逐点种子均值另在括号内给（例如 classic_cnn@4096/Gtr8 = 0.844、qcnn_pooling = 0.797）。两套数字不要混用。该表的聚合方式同 `QCNN11_compare_g002_jitter03_交叉对照_总表.md` §1。
 
 - 等精度（0.8）下 **swap 核总训练测量数约为特征端的 1/25**（仅测量次数口径，未计 2 份态与 36 比特 SWAP 电路开销）。
 - 特征端内部（4096 shots）无架构排序：ridge / CNN / QCNN / RBF / kNN 差 ≤1σ；等变/非局域 QCNN 更低。

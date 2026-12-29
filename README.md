@@ -4,6 +4,8 @@
 >
 > **一页式索引：[`MEMORY_INDEX.md`](MEMORY_INDEX.md)**（第一站；含推荐读法、文件登记表、**六条**硬约束、已撤回结论速查、**大文件登记**、**未解决异常**）
 >
+> **🆕 2026-12 QCNN 机制 pilot（独立支线，与上面主线无依赖）**：入口 [`QCNN/README.md`](QCNN/README.md) —— 测量受限任务上的**量子核（swap-test 保真度核）vs 有限 shot 特征端**对照：过渡带框架（饱和区/死区/过渡带）、N80 测量预算、聚类。一句话结论：g=0.02 的过渡带里，swap 核达到 0.8 精度约需 **7.1k 次训练测量（N80=59.1 pair-shots）**，xrow 特征端需 **162k–181k 次**（约 **1/25**）；特征端内部架构差 ≤1σ。证据在 `QCNN/results/`，判决史在 `QCNN/memory/progress.md`。
+>
 > **主文档**：[`主线修正备忘_相分类信息含量审计_20260928.md`](主线修正备忘_相分类信息含量审计_20260928.md) —— 当前 **v31**。
 > 读法：**§0**（主线修改）→ **§7 最后一条**（最新变更）→ **§8.5**（已撤回结论清单，**39 条**，引用前的过滤器）→ 再按需跳读。
 >
@@ -187,6 +189,7 @@ data_creation/
 ├── dmrg/                   Julia DMRG（ITensors，Project/Manifest 已锁）
 ├── a_route/                ★ 2026-11 A 路线：论文骨架 `A_paper_skeleton.md` + 缺口表 `A_gap_table_20261124.md`
 ├── QME_1D04/               ★ 1D-04 键调制 XXZ 的文献/对照笔记
+├── QCNN/                   ★ QCNN 机制 pilot（QCNN-0→11）：过渡带框架 / N80 测量预算 / swap 核 vs 特征端；入口 `QCNN/README.md`
 ├── SmoQyDQMC/              ★ DQMC 数据供给支线（pilot → checkpoint → hst），与 `aa_ssh` 无依赖
 ├── archive/                已归档：pilots/ probes/ verification/ 4picture/ **legacy_analysis/**
 ├── environment.yml + requirements-qiskit.txt
