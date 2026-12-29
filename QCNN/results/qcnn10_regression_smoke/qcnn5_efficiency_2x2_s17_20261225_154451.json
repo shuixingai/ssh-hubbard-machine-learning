@@ -1,0 +1,285 @@
+{
+  "status": "ok",
+  "task": "toric_sector_logical_sector",
+  "note": "sample-efficiency smoke: tiny grids, not a model conclusion",
+  "model": "toric_sector",
+  "lx": 2,
+  "ly": 2,
+  "n_qubits": 8,
+  "n_samples_per_class_total": 3,
+  "n_test_groups": 1,
+  "noise": 0.0,
+  "epochs": 5,
+  "seeds": [
+    3
+  ],
+  "train_group_grid": [
+    1,
+    2
+  ],
+  "valid_n_train_groups_cap": 2,
+  "n_train_groups_dropped": [],
+  "shots_grid": [
+    64
+  ],
+  "limit_points": 2,
+  "feature_arm": "local",
+  "dataset": "toric",
+  "iso_g": 0.5,
+  "iso_label": "sign",
+  "iso_window": null,
+  "iso_jitter": 0.0,
+  "include_equivariant": false,
+  "include_nonlocal": false,
+  "input_setting": {
+    "features_for_cnn_qcnn": "finite-shot single-qubit Pauli (X,Y,Z) expectations",
+    "features_for_kernel": "Bhattacharyya overlap of full X/Y/Z finite-shot histograms",
+    "dataset_note": "dataset=iso uses isoTNS (arXiv:2312.05079) W(g) states: sign = g>0 vs g<0 at same |g| (single-qubit features EXACTLY blind; label sits in row X strings / 2x2 block X marginals -> use --feature-arm xrow for sign); magnitude = low vs high |g| (narrow --iso-window for intermediate difficulty). PBC transcription of the paper's open-boundary plumbing rule; diagnostic only.",
+    "measurement_axes": [
+      "X",
+      "Y",
+      "Z"
+    ],
+    "feature_arm_note": "feature_arm=nonlocal/both (logical-Z loop, ring product) and xrow (row X-string, lx-qubit product) are SUPPLEMENTARY non-local diagnostics: these operators carry the label directly and are NOT a fair CNN/QCNN advantage claim."
+  },
+  "points": [
+    {
+      "n_runs": 1,
+      "local_pauli_ridge": {
+        "accuracy": {
+          "mean": 0.5,
+          "std": 0.0
+        },
+        "label_permutation_null_accuracy": {
+          "mean": 0.5,
+          "std": 0.0
+        }
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 289.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 1.0290791988372803,
+            "std": 0.0
+          }
+        },
+        "qcnn_pooling": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 88.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.014795780181884766,
+            "std": 0.0
+          }
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 4.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.001140594482421875,
+            "std": 0.0
+          }
+        }
+      },
+      "n_train_groups": 1,
+      "shots_per_axis_per_sample": 64
+    },
+    {
+      "n_runs": 1,
+      "local_pauli_ridge": {
+        "accuracy": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "label_permutation_null_accuracy": {
+          "mean": 0.5,
+          "std": 0.0
+        }
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 289.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.015934467315673828,
+            "std": 0.0
+          }
+        },
+        "qcnn_pooling": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 88.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.029666900634765625,
+            "std": 0.0
+          }
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 16.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.0009207725524902344,
+            "std": 0.0
+          }
+        }
+      },
+      "n_train_groups": 2,
+      "shots_per_axis_per_sample": 64
+    }
+  ],
+  "cells": [
+    {
+      "n_train_groups": 1,
+      "n_train_samples": 2,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 64,
+      "seed": 3,
+      "feature_arm": "local",
+      "dataset": "toric",
+      "dataset_meta": null,
+      "local_pauli_ridge": {
+        "accuracy": 0.5,
+        "label_permutation_null_accuracy": 0.5
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 1.0290791988372803,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 88,
+          "train_time_sec": 0.014795780181884766,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.0,
+          "n_parameters": 4,
+          "train_time_sec": 0.001140594482421875,
+          "n_support_vectors": 2
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 2,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 64,
+        "total_shots": 384
+      }
+    },
+    {
+      "n_train_groups": 2,
+      "n_train_samples": 4,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 64,
+      "seed": 3,
+      "feature_arm": "local",
+      "dataset": "toric",
+      "dataset_meta": null,
+      "local_pauli_ridge": {
+        "accuracy": 1.0,
+        "label_permutation_null_accuracy": 0.5
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 0.015934467315673828,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 88,
+          "train_time_sec": 0.029666900634765625,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 16,
+          "train_time_sec": 0.0009207725524902344,
+          "n_support_vectors": 4
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 4,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 64,
+        "total_shots": 768
+      }
+    }
+  ],
+  "elapsed_sec": 3.9286,
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.1"
+  }
+}

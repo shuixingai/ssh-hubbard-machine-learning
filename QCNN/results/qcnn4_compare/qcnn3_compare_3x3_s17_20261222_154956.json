@@ -1,0 +1,73 @@
+{
+  "status": "ok",
+  "task": "toric_sector_logical_sector",
+  "note": "same data and split for all learners; tiny smoke (not a model conclusion)",
+  "n_qubits": 18,
+  "lx": 3,
+  "ly": 3,
+  "n_samples": 12,
+  "n_train": 8,
+  "n_test": 4,
+  "n_physical_groups": 6,
+  "model": "toric_sector",
+  "easy_control_baseline": {
+    "local_pauli_ridge_accuracy": 0.5,
+    "local_pauli_ridge_permutation_null_accuracy": 0.25
+  },
+  "learners": {
+    "classic_cnn": {
+      "accuracy": 0.75,
+      "label_permutation_null_accuracy": 0.5,
+      "n_parameters": 289,
+      "train_time_sec": 1.2383091449737549,
+      "extra": {
+        "features": "single-qubit Pauli (X,Y,Z) sequence",
+        "epochs": 30
+      }
+    },
+    "qcnn_pooling": {
+      "accuracy": 0.5,
+      "label_permutation_null_accuracy": 0.75,
+      "n_parameters": 88,
+      "train_time_sec": 0.10468888282775879,
+      "extra": {
+        "features": "single-qubit Pauli (X,Y,Z) sequence",
+        "n_layers": 2,
+        "pool": "mean",
+        "reduction": "nq -> nq/2 per layer, global mean readout",
+        "epochs": 30
+      }
+    },
+    "supervised_quantum_kernel": {
+      "accuracy": 1.0,
+      "label_permutation_null_accuracy": 0.5,
+      "n_parameters": 64,
+      "train_time_sec": 0.0011637210845947266,
+      "extra": {
+        "features": "finite-shot full X/Y/Z histograms",
+        "kernel": "Bhattacharyya overlap mean over X,Y,Z axes",
+        "n_support_vectors": 8
+      }
+    }
+  },
+  "input_setting": {
+    "features_for_cnn_qcnn": "finite-shot single-qubit Pauli (X,Y,Z) expectations per qubit",
+    "features_for_kernel": "Bhattacharyya overlap of full X/Y/Z finite-shot histograms",
+    "input_source": "finite-shot rotated measurements, 4096 shots/axis/sample",
+    "shots_per_axis_per_sample": 4096,
+    "measurement_axes": [
+      "X",
+      "Y",
+      "Z"
+    ],
+    "comparison_note": "all learners see the same finite-shot dataset; no exact state vector is given to any learner; kernel uses global histograms as measuring global strings, CNN/QCNN use single-qubit marginals"
+  },
+  "seed": 17,
+  "epochs": 30,
+  "elapsed_sec": 11.2721,
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.1"
+  }
+}

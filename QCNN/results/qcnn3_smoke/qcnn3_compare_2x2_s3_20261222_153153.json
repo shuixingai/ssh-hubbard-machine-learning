@@ -1,0 +1,63 @@
+{
+  "status": "ok",
+  "task": "toric_sector_logical_sector",
+  "note": "same data and split for all learners; tiny smoke (not a model conclusion)",
+  "n_qubits": 8,
+  "lx": 2,
+  "ly": 2,
+  "n_samples": 8,
+  "n_train": 4,
+  "n_test": 4,
+  "n_physical_groups": 4,
+  "model": "toric_sector",
+  "easy_control_baseline": {
+    "local_pauli_ridge_accuracy": 0.5,
+    "local_pauli_ridge_permutation_null_accuracy": 0.5
+  },
+  "learners": {
+    "classic_cnn": {
+      "accuracy": 0.5,
+      "label_permutation_null_accuracy": 0.5,
+      "n_parameters": 289,
+      "train_time_sec": 2.3269529342651367,
+      "extra": {
+        "epochs": 30,
+        "input": "single-qubit Pauli (X,Y,Z) sequence"
+      }
+    },
+    "qcnn_pooling": {
+      "accuracy": 0.5,
+      "label_permutation_null_accuracy": 0.5,
+      "n_parameters": 88,
+      "train_time_sec": 0.06567120552062988,
+      "extra": {
+        "n_layers": 2,
+        "pool": "mean",
+        "reduction": "nq -> nq/2 per layer",
+        "input": "single-qubit Pauli (X,Y,Z) sequence"
+      }
+    },
+    "supervised_quantum_kernel": {
+      "accuracy": 1.0,
+      "label_permutation_null_accuracy": 0.5,
+      "n_parameters": 16,
+      "train_time_sec": 0.0068817138671875,
+      "extra": {
+        "kernel": "fidelity |<psi_i|psi_j>|^2",
+        "n_support_vectors": 2
+      }
+    }
+  },
+  "input_setting": {
+    "features_for_cnn_qcnn": "single-qubit Pauli (X,Y,Z) per qubit, standardized on train",
+    "features_for_kernel": "exact state vector fidelity kernel"
+  },
+  "seed": 3,
+  "epochs": 30,
+  "elapsed_sec": 7.4758,
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.1"
+  }
+}

@@ -1,0 +1,9 @@
+# QCNN 机制 pilot —— 只入 git 的：源码 / 记忆 / 结论文档 / 关键结果 JSON
+# 不提交复现快照外的临时产物。
+__pycache__/
+*.py[cod]
+*.png
+*.pdf
+.dsh_commit_*.txt
+*.pid
+*.err

@@ -1,0 +1,30 @@
+{
+  "status": "ok",
+  "model": "toric_sector",
+  "note": "explicit logical-sector calibration states; not an equilibrium TC phase-transition result",
+  "n_qubits": 8,
+  "lx": 2,
+  "ly": 2,
+  "n_samples": 4,
+  "n_train": 2,
+  "n_test": 2,
+  "n_physical_groups": 2,
+  "local_feature_dim": 24,
+  "local_baseline_accuracy": 0.5,
+  "label_permutation_null_accuracy": 0.5,
+  "local_rdm_pair_frobenius_mean": 0.0,
+  "local_rdm_pair_frobenius_max": 0.0,
+  "norm_max_abs_error": 0.0,
+  "stabilizer_residual": 0.0,
+  "logical_z_residual": 0.0,
+  "base_orthogonality": 0.0,
+  "seed": 3,
+  "noise": 0.0,
+  "elapsed_sec": 0.0195,
+  "git_root": "data_creation",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.1"
+  }
+}

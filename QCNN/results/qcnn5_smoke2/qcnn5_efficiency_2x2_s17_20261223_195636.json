@@ -1,0 +1,661 @@
+{
+  "status": "ok",
+  "task": "toric_sector_logical_sector",
+  "note": "sample-efficiency smoke: tiny grids, not a model conclusion",
+  "model": "toric_sector",
+  "lx": 2,
+  "ly": 2,
+  "n_qubits": 8,
+  "n_samples_per_class_total": 3,
+  "n_test_groups": 1,
+  "noise": 0.0,
+  "epochs": 5,
+  "seeds": [
+    3,
+    7
+  ],
+  "train_group_grid": [
+    1,
+    2,
+    1,
+    2
+  ],
+  "valid_n_train_groups_cap": 2,
+  "n_train_groups_dropped": [],
+  "shots_grid": [
+    64,
+    128
+  ],
+  "limit_points": 0,
+  "input_setting": {
+    "features_for_cnn_qcnn": "finite-shot single-qubit Pauli (X,Y,Z) expectations",
+    "features_for_kernel": "Bhattacharyya overlap of full X/Y/Z finite-shot histograms",
+    "measurement_axes": [
+      "X",
+      "Y",
+      "Z"
+    ]
+  },
+  "points": [
+    {
+      "n_runs": 2,
+      "local_pauli_ridge": {
+        "accuracy": {
+          "mean": 0.25,
+          "std": 0.25
+        },
+        "label_permutation_null_accuracy": {
+          "mean": 0.75,
+          "std": 0.25
+        }
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 289.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.947376012802124,
+            "std": 0.9398155212402344
+          }
+        },
+        "qcnn_pooling": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 88.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.019335389137268066,
+            "std": 0.010288119316101074
+          }
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 4.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.0044966936111450195,
+            "std": 0.003640294075012207
+          }
+        }
+      },
+      "n_train_groups": 1,
+      "shots_per_axis_per_sample": 64
+    },
+    {
+      "n_runs": 2,
+      "local_pauli_ridge": {
+        "accuracy": {
+          "mean": 0.75,
+          "std": 0.25
+        },
+        "label_permutation_null_accuracy": {
+          "mean": 0.5,
+          "std": 0.0
+        }
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 289.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.007784366607666016,
+            "std": 0.001617431640625
+          }
+        },
+        "qcnn_pooling": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 88.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.010247230529785156,
+            "std": 0.0016698837280273438
+          }
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 16.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.0007010698318481445,
+            "std": 2.682209014892578e-05
+          }
+        }
+      },
+      "n_train_groups": 2,
+      "shots_per_axis_per_sample": 64
+    },
+    {
+      "n_runs": 2,
+      "local_pauli_ridge": {
+        "accuracy": {
+          "mean": 0.75,
+          "std": 0.25
+        },
+        "label_permutation_null_accuracy": {
+          "mean": 0.25,
+          "std": 0.25
+        }
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 289.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.006215810775756836,
+            "std": 0.0007147789001464844
+          }
+        },
+        "qcnn_pooling": {
+          "accuracy": {
+            "mean": 0.25,
+            "std": 0.25
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 88.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.008951306343078613,
+            "std": 0.00043952465057373047
+          }
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.0,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 4.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.0008890628814697266,
+            "std": 3.5762786865234375e-06
+          }
+        }
+      },
+      "n_train_groups": 1,
+      "shots_per_axis_per_sample": 128
+    },
+    {
+      "n_runs": 2,
+      "local_pauli_ridge": {
+        "accuracy": {
+          "mean": 0.5,
+          "std": 0.0
+        },
+        "label_permutation_null_accuracy": {
+          "mean": 0.5,
+          "std": 0.0
+        }
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 289.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.006559848785400391,
+            "std": 2.7179718017578125e-05
+          }
+        },
+        "qcnn_pooling": {
+          "accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.25,
+            "std": 0.25
+          },
+          "n_parameters": {
+            "mean": 88.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.007632136344909668,
+            "std": 0.0002142190933227539
+          }
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": {
+            "mean": 1.0,
+            "std": 0.0
+          },
+          "label_permutation_null_accuracy": {
+            "mean": 0.5,
+            "std": 0.0
+          },
+          "n_parameters": {
+            "mean": 16.0,
+            "std": 0.0
+          },
+          "train_time_sec": {
+            "mean": 0.0009857416152954102,
+            "std": 0.0001322031021118164
+          }
+        }
+      },
+      "n_train_groups": 2,
+      "shots_per_axis_per_sample": 128
+    }
+  ],
+  "cells": [
+    {
+      "n_train_groups": 1,
+      "n_train_samples": 2,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 64,
+      "seed": 3,
+      "local_pauli_ridge": {
+        "accuracy": 0.5,
+        "label_permutation_null_accuracy": 0.5
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 1.8871915340423584,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 88,
+          "train_time_sec": 0.02962350845336914,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.0,
+          "n_parameters": 4,
+          "train_time_sec": 0.008136987686157227,
+          "n_support_vectors": 2
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 2,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 64,
+        "total_shots": 384
+      }
+    },
+    {
+      "n_train_groups": 1,
+      "n_train_samples": 2,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 64,
+      "seed": 7,
+      "local_pauli_ridge": {
+        "accuracy": 0.0,
+        "label_permutation_null_accuracy": 1.0
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 0.0075604915618896484,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 88,
+          "train_time_sec": 0.009047269821166992,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.0,
+          "n_parameters": 4,
+          "train_time_sec": 0.0008563995361328125,
+          "n_support_vectors": 2
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 2,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 64,
+        "total_shots": 384
+      }
+    },
+    {
+      "n_train_groups": 2,
+      "n_train_samples": 4,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 64,
+      "seed": 3,
+      "local_pauli_ridge": {
+        "accuracy": 1.0,
+        "label_permutation_null_accuracy": 0.5
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 0.009401798248291016,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 88,
+          "train_time_sec": 0.0119171142578125,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 16,
+          "train_time_sec": 0.0007278919219970703,
+          "n_support_vectors": 4
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 4,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 64,
+        "total_shots": 768
+      }
+    },
+    {
+      "n_train_groups": 2,
+      "n_train_samples": 4,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 64,
+      "seed": 7,
+      "local_pauli_ridge": {
+        "accuracy": 0.5,
+        "label_permutation_null_accuracy": 0.5
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 0.006166934967041016,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 88,
+          "train_time_sec": 0.008577346801757812,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 16,
+          "train_time_sec": 0.0006742477416992188,
+          "n_support_vectors": 4
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 4,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 64,
+        "total_shots": 768
+      }
+    },
+    {
+      "n_train_groups": 1,
+      "n_train_samples": 2,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 128,
+      "seed": 3,
+      "local_pauli_ridge": {
+        "accuracy": 0.5,
+        "label_permutation_null_accuracy": 0.5
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 0.0055010318756103516,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 88,
+          "train_time_sec": 0.009390830993652344,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.0,
+          "n_parameters": 4,
+          "train_time_sec": 0.0008854866027832031,
+          "n_support_vectors": 2
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 2,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 128,
+        "total_shots": 768
+      }
+    },
+    {
+      "n_train_groups": 1,
+      "n_train_samples": 2,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 128,
+      "seed": 7,
+      "local_pauli_ridge": {
+        "accuracy": 1.0,
+        "label_permutation_null_accuracy": 0.0
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 0.00693058967590332,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.0,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 88,
+          "train_time_sec": 0.008511781692504883,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.0,
+          "n_parameters": 4,
+          "train_time_sec": 0.00089263916015625,
+          "n_support_vectors": 2
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 2,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 128,
+        "total_shots": 768
+      }
+    },
+    {
+      "n_train_groups": 2,
+      "n_train_samples": 4,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 128,
+      "seed": 3,
+      "local_pauli_ridge": {
+        "accuracy": 0.5,
+        "label_permutation_null_accuracy": 0.5
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 0.0065326690673828125,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 88,
+          "train_time_sec": 0.007846355438232422,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 16,
+          "train_time_sec": 0.0011179447174072266,
+          "n_support_vectors": 4
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 4,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 128,
+        "total_shots": 1536
+      }
+    },
+    {
+      "n_train_groups": 2,
+      "n_train_samples": 4,
+      "n_test_samples": 2,
+      "n_test_groups": 1,
+      "shots_per_axis_per_sample": 128,
+      "seed": 7,
+      "local_pauli_ridge": {
+        "accuracy": 0.5,
+        "label_permutation_null_accuracy": 0.5
+      },
+      "learners": {
+        "classic_cnn": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 289,
+          "train_time_sec": 0.006587028503417969,
+          "n_support_vectors": 0
+        },
+        "qcnn_pooling": {
+          "accuracy": 0.5,
+          "label_permutation_null_accuracy": 0.0,
+          "n_parameters": 88,
+          "train_time_sec": 0.007417917251586914,
+          "n_support_vectors": 0
+        },
+        "supervised_quantum_kernel": {
+          "accuracy": 1.0,
+          "label_permutation_null_accuracy": 0.5,
+          "n_parameters": 16,
+          "train_time_sec": 0.0008535385131835938,
+          "n_support_vectors": 4
+        }
+      },
+      "resource_ledger": {
+        "n_train_samples": 4,
+        "n_test_samples": 2,
+        "shots_per_axis_per_sample": 128,
+        "total_shots": 1536
+      }
+    }
+  ],
+  "elapsed_sec": 14.9077,
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.1"
+  }
+}

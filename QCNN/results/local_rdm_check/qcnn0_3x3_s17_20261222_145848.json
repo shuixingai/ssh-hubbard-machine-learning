@@ -1,0 +1,32 @@
+{
+  "status": "ok",
+  "model": "toric_sector",
+  "note": "explicit logical-sector calibration states; not an equilibrium TC phase-transition result",
+  "n_qubits": 18,
+  "lx": 3,
+  "ly": 3,
+  "n_samples": 12,
+  "n_train": 8,
+  "n_test": 4,
+  "n_physical_groups": 6,
+  "local_feature_dim": 54,
+  "local_baseline_accuracy": 0.5,
+  "label_permutation_null_accuracy": 0.5,
+  "local_rdm_pair_frobenius_mean": 0.0,
+  "local_rdm_pair_frobenius_max": 0.0,
+  "norm_max_abs_error": 0.0,
+  "seed": 17,
+  "noise": 0.0,
+  "elapsed_sec": 2.9754,
+  "git_root": "data_creation",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.1"
+  },
+  "output_json": "C:\\Users\\32493\\Desktop\\data_creation\\QCNN\\results\\local_rdm_check\\qcnn0_3x3_s17_20261222_145848.json",
+  "config": {
+    "lx": 3,
+    "ly": 3
+  }
+}

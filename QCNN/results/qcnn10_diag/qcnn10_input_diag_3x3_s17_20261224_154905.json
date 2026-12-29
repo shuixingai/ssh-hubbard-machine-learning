@@ -1,0 +1,269 @@
+{
+  "status": "ok",
+  "task": "qcnn10_input_diagnostic",
+  "note": "diagnostic only: no learner is trained; NOT a model conclusion",
+  "lx": 3,
+  "ly": 3,
+  "seed": 17,
+  "partA_common_noise": {
+    "noise": 0.2,
+    "max_abs_Z_single": 0.0,
+    "Z_block_string_p0": 0.0,
+    "Z_block_string_p1": 0.0,
+    "block_rdm_diff": 0.0,
+    "X_marginal_L1_block": 0.0,
+    "Z_marginal_L1_block": 0.0,
+    "Z_h_expect": [
+      1.0,
+      -1.0
+    ]
+  },
+  "partA_zero_noise": {
+    "noise": 0.0,
+    "max_abs_Z_single": 0.0,
+    "Z_block_string_p0": 0.0,
+    "Z_block_string_p1": 0.0,
+    "block_rdm_diff": 0.0,
+    "X_marginal_L1_block": 0.0,
+    "Z_marginal_L1_block": 0.0,
+    "Z_h_expect": [
+      1.0,
+      -1.0
+    ]
+  },
+  "partB_independent_noise": [
+    {
+      "p_err": 0.05,
+      "max_abs_Z_single": 0.0,
+      "block_rdm_diff": 0.0,
+      "X_marginal_L1_block": 0.0,
+      "Z_marginal_L1_block": 0.0,
+      "Z_h_expect": [
+        1.0,
+        -1.0
+      ]
+    },
+    {
+      "p_err": 0.2,
+      "max_abs_Z_single": 0.0,
+      "block_rdm_diff": 0.0,
+      "X_marginal_L1_block": 0.0,
+      "Z_marginal_L1_block": 0.0,
+      "Z_h_expect": [
+        1.0,
+        -1.0
+      ]
+    }
+  ],
+  "partC_isoTNS": {
+    "lx": 3,
+    "ly": 3,
+    "n_qubits": 18,
+    "note": "PBC transcription of the paper's open-boundary plumbing construction; checks wiring only",
+    "g_scan": [
+      {
+        "g": 0.9,
+        "overlap_with_g1": 0.9983636478327683,
+        "max_abs_Z_single": 0.028485590809975078,
+        "Z_1x2_block": 0.0007520670328992132,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 1.0000000000000002,
+        "Z_v_loop": 1.0000000000000002,
+        "X_row_strings": [
+          0.0,
+          0.9989425522088377,
+          0.9989425522088375
+        ]
+      },
+      {
+        "g": 0.5,
+        "overlap_with_g1": 0.9152314086810004,
+        "max_abs_Z_single": 0.2701985450181652,
+        "Z_1x2_block": 0.04903175347103035,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 1.0,
+        "Z_v_loop": 1.0,
+        "X_row_strings": [
+          0.0,
+          0.954019584658953,
+          0.954019584658953
+        ]
+      },
+      {
+        "g": 0.2,
+        "overlap_with_g1": 0.616511824091535,
+        "max_abs_Z_single": 0.6836195508586529,
+        "Z_1x2_block": 0.2685841239341902,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 0.9999999999999999,
+        "Z_v_loop": 0.9999999999999999,
+        "X_row_strings": [
+          0.0,
+          0.8239449979352034,
+          0.8239449979352031
+        ]
+      },
+      {
+        "g": 0.05,
+        "overlap_with_g1": 0.37031826768925913,
+        "max_abs_Z_single": 0.858518122399127,
+        "Z_1x2_block": 0.45383914314550494,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 1.0,
+        "Z_v_loop": 1.0,
+        "X_row_strings": [
+          0.0,
+          0.7204040057328792,
+          0.7204040057328794
+        ]
+      },
+      {
+        "g": 0.01,
+        "overlap_with_g1": 0.3061508406897632,
+        "max_abs_Z_single": 0.8834315663991774,
+        "Z_1x2_block": 0.4996804689511607,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 1.0000000000000004,
+        "Z_v_loop": 1.0000000000000004,
+        "X_row_strings": [
+          0.0,
+          0.690101992627797,
+          0.690101992627797
+        ]
+      },
+      {
+        "g": -0.01,
+        "overlap_with_g1": 0.280692048914717,
+        "max_abs_Z_single": 0.8834315663991774,
+        "Z_1x2_block": 0.4996804689511607,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 1.0000000000000004,
+        "Z_v_loop": 1.0000000000000004,
+        "X_row_strings": [
+          0.0,
+          0.6833843305329191,
+          0.6833843305329194
+        ]
+      },
+      {
+        "g": -0.05,
+        "overlap_with_g1": 0.23863532286999306,
+        "max_abs_Z_single": 0.858518122399127,
+        "Z_1x2_block": 0.45383914314550494,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 1.0,
+        "Z_v_loop": 1.0,
+        "X_row_strings": [
+          0.0,
+          0.6828694938431347,
+          0.6828694938431348
+        ]
+      },
+      {
+        "g": -0.2,
+        "overlap_with_g1": 0.07198111921857146,
+        "max_abs_Z_single": 0.6836195508586529,
+        "Z_1x2_block": 0.2685841239341902,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 0.9999999999999999,
+        "Z_v_loop": 0.9999999999999999,
+        "X_row_strings": [
+          0.0,
+          0.6188308324881673,
+          0.6188308324881673
+        ]
+      },
+      {
+        "g": -0.5,
+        "overlap_with_g1": 0.1493075733214498,
+        "max_abs_Z_single": 0.2701985450181652,
+        "Z_1x2_block": 0.04903175347103035,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 1.0,
+        "Z_v_loop": 1.0,
+        "X_row_strings": [
+          0.0,
+          0.39988659099420876,
+          0.39988659099420876
+        ]
+      },
+      {
+        "g": -0.9,
+        "overlap_with_g1": 0.21737176669047997,
+        "max_abs_Z_single": 0.028485590809975078,
+        "Z_1x2_block": 0.0007520670328992132,
+        "X_1x2_block": 0.0,
+        "Z_h_loop": 1.0000000000000002,
+        "Z_v_loop": 1.0000000000000002,
+        "X_row_strings": [
+          0.0,
+          0.26467063129624036,
+          0.2646706312962403
+        ]
+      }
+    ],
+    "sign_pairs": [
+      {
+        "abs_g": 0.9,
+        "overlap": 0.21396690434064575,
+        "block_rdm_diff_1x2": 0.0,
+        "block_rdm_diff_2x2": 0.016846556354667544,
+        "X_marginal_L1_1x2": 6.404599073306372e-14,
+        "X_marginal_L1_2x2": 0.7342719209126003,
+        "Z_marginal_L1_2x2": 0.0,
+        "X_row_string_diff": [
+          0.0,
+          0.7342719209125973,
+          0.7342719209125972
+        ],
+        "same_Z_basis_probs": true
+      },
+      {
+        "abs_g": 0.5,
+        "overlap": 0.03664918340114722,
+        "block_rdm_diff_1x2": 0.0,
+        "block_rdm_diff_2x2": 0.020940531336003945,
+        "X_marginal_L1_1x2": 2.0700108294136044e-13,
+        "X_marginal_L1_2x2": 0.5541329936647462,
+        "Z_marginal_L1_2x2": 0.0,
+        "X_row_string_diff": [
+          0.0,
+          0.5541329936647442,
+          0.5541329936647442
+        ],
+        "same_Z_basis_probs": true
+      },
+      {
+        "abs_g": 0.2,
+        "overlap": 0.7266056577999279,
+        "block_rdm_diff_1x2": 0.0,
+        "block_rdm_diff_2x2": 0.012508955402342368,
+        "X_marginal_L1_1x2": 8.223977054910847e-14,
+        "X_marginal_L1_2x2": 0.2051141654470331,
+        "Z_marginal_L1_2x2": 0.0,
+        "X_row_string_diff": [
+          0.0,
+          0.2051141654470361,
+          0.20511416544703587
+        ],
+        "same_Z_basis_probs": true
+      },
+      {
+        "abs_g": 0.05,
+        "overlap": 0.9828791724284053,
+        "block_rdm_diff_1x2": 0.0,
+        "block_rdm_diff_2x2": 0.0027622121510606106,
+        "X_marginal_L1_1x2": 1.018490847215503e-13,
+        "X_marginal_L1_2x2": 0.03753451188974417,
+        "Z_marginal_L1_2x2": 0.0,
+        "X_row_string_diff": [
+          0.0,
+          0.03753451188974455,
+          0.03753451188974466
+        ],
+        "same_Z_basis_probs": true
+      }
+    ]
+  },
+  "elapsed_sec": 6.5947771072387695
+}

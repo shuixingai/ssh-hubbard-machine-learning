@@ -1,0 +1,70 @@
+{
+  "module": "hybrid_qnn",
+  "lx": 2,
+  "ly": 2,
+  "n_qubits": 8,
+  "n_states": 6,
+  "n_params": 16,
+  "checks": {
+    "unitary_max_err": 1.332267646383095e-15,
+    "matrix_vs_apply_max_err": 1.1443916996305594e-16,
+    "bitstring_shape": [
+      6,
+      8,
+      8
+    ],
+    "bitstring_deterministic_same_seed": true
+  },
+  "es_training": {
+    "n_pop": 2,
+    "n_iter": 2,
+    "n_shots": 8,
+    "inner_epochs": 5,
+    "cost_history": [
+      0.6562453308911662,
+      0.5746370511091612
+    ],
+    "phi": [
+      0.000704980480622556,
+      0.0007105486217788325,
+      0.00023103604635782616,
+      -0.00022350568860007636,
+      -3.8282915156605685e-05,
+      0.0007490984965293893,
+      -0.001102604574888377,
+      0.00037904994933748065,
+      0.0005095453029706861,
+      0.0009640408086209024,
+      -0.0005292148198093596,
+      -0.0005685683955463886,
+      0.000185371775388859,
+      -0.0005472874200812493,
+      0.0010996516716456504,
+      0.00016793452062074672
+    ],
+    "n_shots_total": 288,
+    "elapsed_sec": 0.02473759651184082,
+    "train_state_score": [
+      0.3983437260264042,
+      0.5737095890876505,
+      0.3818686365574916,
+      0.5768858192421804,
+      0.32165704224944824,
+      0.5947169541423859
+    ]
+  },
+  "pauli6_standin_baseline": {
+    "fit_loss": 0.6373055395330806,
+    "train_state_score": [
+      0.4033002068073991,
+      0.5171387892793318,
+      0.5396719898382949,
+      0.47142823389279925,
+      0.47285896928236093,
+      0.5044346672369966
+    ],
+    "note": "stand-in sampler (Z shots + fair coin flip), not the paper's Pauli-6 POVM"
+  },
+  "note": "framework wiring smoke on 2x2; placeholder circuit is not the paper's surface-code circuit; not a physics/sample-efficiency result",
+  "elapsed_sec_total": 0.15837907791137695
+}
