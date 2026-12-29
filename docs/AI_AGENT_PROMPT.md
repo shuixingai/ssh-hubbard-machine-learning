@@ -69,6 +69,17 @@ Return exactly this structure (see QCNN/reviews/QCNN-issues/FINDINGS_TEMPLATE.md
 4. Explicit list of what you did NOT run (scripts, training, tests, installs)
 5. Short summary (<= 10 lines) of what the QCNN pilot contains and any follow-up question for
    the human maintainer
+
+Report delivery (upload to GitHub) — the report is NOT finished until it is on GitHub:
+- Post the whole report as a comment on the GitHub issue that started this task, e.g.
+  `gh issue comment <issue-number> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_Q-xx.md`.
+- If you have no `gh`/GitHub access, save it locally to
+  `QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md` and tell the human to paste it into the issue.
+- Then set the matching row in `QCNN/reviews/QCNN-issues/ISSUES.md` from OPEN to REVIEWED and
+  add one line to `QCNN/memory/progress.md` (human commits these, unless the human explicitly
+  allowed write-back and push in the issue text).
+- Do NOT create branches, commits, or pushes on your own; the GitHub issue comment is the
+  required upload.
 ```
 
 ## 中文提示词：从这里复制
@@ -113,14 +124,26 @@ Return exactly this structure (see QCNN/reviews/QCNN-issues/FINDINGS_TEMPLATE.md
 3. 差异列表（如有）：file:line、期望 vs 观察
 4. 明确列出“没有运行”的内容（脚本、训练、测试、安装）
 5. 不超过 10 行的 QCNN pilot 内容摘要 + 给维护者的问题（如有）
+
+【写完后必须上传到 GitHub】报告没贴到 GitHub 等于没做完：
+- 把整份报告作为评论发回发起本次任务的 GitHub issue：
+  gh issue comment <issue编号> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_Q-xx.md
+- 若你拿不到 gh / GitHub 权限：把报告存到本地 QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md，
+  并明确提示“请人把它粘到该 issue 的评论里”；
+- 然后把 QCNN/reviews/QCNN-issues/ISSUES.md 对应行状态从 OPEN 改为 REVIEWED，并在
+  QCNN/memory/progress.md 追加一行（由人提交；除非你在 issue 里明确写了“允许写回并 push”）；
+- 不要自行新建分支/提交/push；GitHub issue 评论就是要求的上传方式。
 ```
 
 ---
 
 ## Human notes
 
-- The reviewer's report should be pasted back into the GitHub issue that produced it; use the
+- **Report goes back to GitHub.** The reviewer's report must be pasted back into the GitHub issue
+  that produced it (as an issue comment — or filed by the agent with `gh issue comment`); use the
   checklist in `.github/ISSUE_TEMPLATE/agent-static-audit.md`.
+- A local copy, if any, lives at `QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md`; the human
+  commits that file (and any state change), not the agent.
 - Issue status lives in `QCNN/reviews/QCNN-issues/ISSUES.md` (OPEN → REVIEWED → CLOSED).
 - When a finding is accepted and a doc/code change lands, flip that row to CLOSED in `ISSUES.md`
   and append one line to `QCNN/memory/progress.md`.

@@ -10,9 +10,31 @@
 
 ## 怎么用
 
+### 路线 A：让另一个 AI（如 Codex / Claude）跑完并写回 GitHub
+
+1. 打开 https://github.com/shuixingai/ssh-hubbard-machine-learning/issues/new/choose ，选模板
+   `AI agent static audit (no compute)`，填入标题并点 Create issue；
+2. 把**新 issue 的网页链接**给它，附一句「按 issue 正文里的 prompt 做静态审核」——它读正文，
+   只读检查仓库，不跑任何 QCNN 脚本；
+3. 它必须**把报告作为评论发回这个 GitHub issue**（用它自己的 `gh issue comment <issue> --repo
+   shuixingai/ssh-hubbard-machine-learning --body-file findings.md`，或你手动把文本粘回该 issue）；
+   本地副本放 `QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md`；
+4. 报告回来后，把 `ISSUES.md` 总表对应行状态改为 `REVIEWED`，并在 `progress.md` 追加一行；
+   若发现被接受并改了文档/代码，再改为 `CLOSED`。**上述存文件/建分支/提交/推送均由人来做**
+   （agent 不改仓库），只有你在 issue 里明确写了“允许写回并 push”时才让它提交。
+
+### 路线 B：人工 / 手贴 prompt
+
 1. 看下表选一条 issue，打开对应的 `Q-xx_*.md`；
 2. 把 `PROMPTS.md` 里「§0 通用契约」+ 该条 prompt 整段复制，交给另一个 AI（或人）；
-3. 对方按要求返回一份报告 md（模板见 `FINDINGS_TEMPLATE.md`），评审后决定是否建 GitHub issue、是否改文档。
+3. 对方按要求返回一份报告 md（模板见 `FINDINGS_TEMPLATE.md`）；把报告贴到 GitHub issue
+   的评论（或把它发回给你的对话），评审后决定是否改文档。
+
+### GitHub issue 对应
+
+- 新建页：`https://github.com/shuixingai/ssh-hubbard-machine-learning/issues/new/choose`，模板：
+  `AI agent static audit (no compute)`（预置英文 prompt 全文 + 人核对 checklist）。
+- 其余说明见 `docs/AI_AGENT_PROMPT.md` 的 Human notes；总表状态由人回写。
 
 ## 优先级与状态
 

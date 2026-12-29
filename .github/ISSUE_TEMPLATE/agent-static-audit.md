@@ -61,9 +61,18 @@ Return exactly this structure (see QCNN/reviews/QCNN-issues/FINDINGS_TEMPLATE.md
    the human maintainer
 ```
 
+**Where the report goes (upload to GitHub)**
+
+- The agent posts its full report as a **comment on this issue** (e.g.
+  `gh issue comment <number> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_Q-xx.md`);
+  if it has no GitHub access, it saves the report locally and the human pastes it into a comment here.
+- A local copy, if kept, is `QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md` (committed by the human).
+- The agent does not create branches or push; this issue comment is the required upload.
+
 **Checklist for the reporting human**
 
 - [ ] The agent only did read-only inspection (no script under `QCNN/` was executed)
-- [ ] Verdict and findings pasted into this issue (or into a linked review md)
+- [ ] Review report posted as a comment on this issue (and/or in the review md)
 - [ ] No training, dataset construction, plotting, or file modification was attempted
 - [ ] The matching issue row in `QCNN/reviews/QCNN-issues/ISSUES.md` is moved to REVIEWED
+      (and to CLOSED once the fix/decision lands)

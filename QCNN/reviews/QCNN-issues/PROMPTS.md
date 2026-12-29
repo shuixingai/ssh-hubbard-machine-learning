@@ -29,7 +29,13 @@
 - 涉及数字：必须能从 JSON 或代码复现出同样的数（可心算，不得跑脚本）。
 - 涉及口径：看是否在文档里写死（哪一档、哪个 Gtr、哪个聚合层）。
 - 涉及范围：看文案有没有把“某档/某臂”说成“普遍”。
-```
+
+【写完后传到 GitHub】报告必须有且只有一份去向（二选一，由你在任务里指定）：
+A. 作为评论发回产生本次任务的 GitHub issue：
+   gh issue comment <issue编号> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_Q-xx.md
+B. 保存为本地 md 文件（QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md），再由人发回 issue。
+本地文件可在 QCNN/reviews/QCNN-issues/findings/ 下用 Write 新建；不要新建分支/提交/推送，
+除非你在任务里明确写了“允许写回并 push”。
 
 ---
 

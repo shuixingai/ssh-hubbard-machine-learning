@@ -13,5 +13,10 @@ If you are an AI coding agent opening this repository:
    `QCNN/reviews/QCNN-issues/` (`ISSUES.md`, `PROMPTS.md`, `FINDINGS_TEMPLATE.md`, `Q-01`…`Q-04`).
 4. Do not modify files, do not commit or push unless the human explicitly asks for reproduction or
    code changes. Report any discrepancy with file and line references (or JSON path + value).
+   When the audit is done, the report must be uploaded to GitHub: post it as a comment on the
+   issue that started the task (`gh issue comment <number> --repo
+   shuixingai/ssh-hubbard-machine-learning --body-file findings_Q-xx.md`), or save it to
+   `QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md` and tell the human to paste it into the
+   issue if you have no GitHub access. Never create a branch or push on your own.
 5. Do not audit the rest of `data_creation/` (A route, `dmrg/`, `aa_ssh/`, `SmoQyDQMC/`, …) unless
    the human explicitly asks; this file exists for the QCNN static audit only.
