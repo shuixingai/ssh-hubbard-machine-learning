@@ -12,9 +12,9 @@
 > **写好后要传到 GitHub**（审核者的交付物）：
 > 1. 把本报告全文作为**评论发回**产生它的那个 GitHub issue
 >    （`https://github.com/shuixingai/ssh-hubbard-machine-learning/issues/<编号>`）：
->    `gh issue comment <编号> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_Q-xx.md`
+>    `gh issue comment <编号> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_issue-<N>.md`
 >    （没有 `gh` 就由人把文本粘到该 issue 的评论框里）；
-> 2. 本地另存一份到 `QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md`（文件名与 issue 编号一致）；
+> 2. 本地另存一份到 `QCNN/reviews/QCNN-issues/findings/findings_issue-<N>.md`（文件名与 issue 编号一致）；
 > 3. 修改 `ISSUES.md` 总表对应行：`OPEN` → `REVIEWED`，并在 `QCNN/memory/progress.md` 追加一行；
 >    发现被接受并改了文档/代码后再改 `CLOSED`。
 > 4. 不要自己新建仓库或分支去 push；本地文件由人提交。agent 不改仓库文件，除非人在 issue 里

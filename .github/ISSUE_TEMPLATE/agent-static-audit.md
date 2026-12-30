@@ -9,7 +9,7 @@ assignees: ''
 > Paste this whole issue into your AI agent. It is a **static, non-computational** audit prompt.
 > Full instructions and the Chinese version are in `docs/AI_AGENT_PROMPT.md`.
 > The issue set it refers to is `QCNN/reviews/QCNN-issues/` (`ISSUES.md`, `PROMPTS.md`,
-> `FINDINGS_TEMPLATE.md`, `Q-01` … `Q-04`).
+> `FINDINGS_TEMPLATE.md`, `R-01` … `R-04`, `Q-05` … `Q-12`).
 
 ```text
 You are auditing a public research-code repository (SSH-Hubbard ML / QCNN mechanism pilot) for a
@@ -29,7 +29,7 @@ Context you need:
   ..._xrow_hi/, ..._d7/); conclusion docs are QCNN/README.md, the QCNN11_* markdown tables and
   QCNN10_sign_xrow_收尾对照.md; the full verdict history is QCNN/memory/progress.md.
 - The review package is QCNN/reviews/QCNN-issues/ (ISSUES.md, PROMPTS.md, FINDINGS_TEMPLATE.md,
-  Q-01..Q-04 md). Those four P1 issues are the main audit targets.
+  R-01..R-04, Q-05..Q-12 md). Those open items are the main audit targets (R-01..R-04 come from the first round, issue #1).
 - Known boundaries already encoded in the docs: exact fidelity kernel = statevector oracle (not a
   fair baseline); histogram kernel = degenerate estimator (2^18 bins); the xrow arm is a nonlocal
   diagnostic arm, not a fairness claim; the 1/25 budget ratio is measurement-count only (cost
@@ -53,7 +53,7 @@ Forbidden:
 
 Return exactly this structure (see QCNN/reviews/QCNN-issues/FINDINGS_TEMPLATE.md):
 1. Verdict: PASS / FAIL / NEEDS-HUMAN
-2. Findings, one entry per issue (Q-01 .. Q-04), each with: judgement (PASS/FAIL/UNSURE),
+2. Findings, one entry per issue (R-01..R-04, Q-05..Q-12), each with: judgement (PASS/FAIL/UNSURE),
    evidence (file:line or JSON path + value), minimal fix suggestion
 3. Discrepancies (if any): file:line, expected vs observed
 4. Explicit list of what you did NOT run (scripts, training, tests, installs)
@@ -64,9 +64,9 @@ Return exactly this structure (see QCNN/reviews/QCNN-issues/FINDINGS_TEMPLATE.md
 **Where the report goes (upload to GitHub)**
 
 - The agent posts its full report as a **comment on this issue** (e.g.
-  `gh issue comment <number> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_Q-xx.md`);
+  `gh issue comment <number> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_issue-<N>.md`);
   if it has no GitHub access, it saves the report locally and the human pastes it into a comment here.
-- A local copy, if kept, is `QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md` (committed by the human).
+- A local copy, if kept, is `QCNN/reviews/QCNN-issues/findings/findings_issue-<N>.md` (committed by the human).
 - The agent does not create branches or push; this issue comment is the required upload.
 
 **Checklist for the reporting human**

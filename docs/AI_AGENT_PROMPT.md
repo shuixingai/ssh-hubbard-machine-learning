@@ -11,7 +11,7 @@ that any AI agent can run in minutes: read-only inspection plus the static revie
 - Open a new GitHub issue and choose the template `AI agent static audit (no compute)` — the prompt
   is preloaded in the issue body. Paste the issue into your agent.
 - Or paste the English or Chinese prompt below into any agent that has the repository checked out.
-- The deep-dive issue set (Q-01 … Q-04) lives in `QCNN/reviews/QCNN-issues/` (`ISSUES.md` has the
+- The deep-dive issue set (R-01 … R-04, Q-05 … Q-12) lives in `QCNN/reviews/QCNN-issues/` (`ISSUES.md` has the
   table; `PROMPTS.md` has per-issue prompts; `FINDINGS_TEMPLATE.md` is the report format).
 
 > **Scope note.** This prompt audits the **QCNN pilot subdirectory** (`QCNN/`) only. The rest of
@@ -39,7 +39,7 @@ Context you need:
   ..._xrow_hi/, ..._d7/); conclusion docs are QCNN/README.md, the QCNN11_* markdown tables and
   QCNN10_sign_xrow_收尾对照.md; the full verdict history is QCNN/memory/progress.md.
 - The review package is QCNN/reviews/QCNN-issues/ (ISSUES.md, PROMPTS.md, FINDINGS_TEMPLATE.md,
-  Q-01..Q-04 md). Those four P1 issues are the main audit targets.
+  R-01..R-04, Q-05..Q-12 md). Those open items are the main audit targets (R-01..R-04 come from the first round, issue #1).
 - Known boundaries already encoded in the docs: exact fidelity kernel = statevector oracle (not a
   fair baseline); histogram kernel = degenerate estimator (2^18 bins); the xrow arm is a nonlocal
   diagnostic arm, not a fairness claim; the 1/25 budget ratio is measurement-count only (policy
@@ -63,7 +63,7 @@ Forbidden:
 
 Return exactly this structure (see QCNN/reviews/QCNN-issues/FINDINGS_TEMPLATE.md):
 1. Verdict: PASS / FAIL / NEEDS-HUMAN
-2. Findings, one entry per issue (Q-01 .. Q-04), each with: judgement (PASS/FAIL/UNSURE),
+2. Findings, one entry per issue (R-01..R-04, Q-05..Q-12), each with: judgement (PASS/FAIL/UNSURE),
    evidence (file:line or JSON path + value), minimal fix suggestion
 3. Discrepancies (if any): file:line, expected vs observed
 4. Explicit list of what you did NOT run (scripts, training, tests, installs)
@@ -72,9 +72,9 @@ Return exactly this structure (see QCNN/reviews/QCNN-issues/FINDINGS_TEMPLATE.md
 
 Report delivery (upload to GitHub) — the report is NOT finished until it is on GitHub:
 - Post the whole report as a comment on the GitHub issue that started this task, e.g.
-  `gh issue comment <issue-number> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_Q-xx.md`.
+  `gh issue comment <issue-number> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_issue-<N>.md`.
 - If you have no `gh`/GitHub access, save it locally to
-  `QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md` and tell the human to paste it into the issue.
+  `QCNN/reviews/QCNN-issues/findings/findings_issue-<N>.md` and tell the human to paste it into the issue.
 - Then set the matching row in `QCNN/reviews/QCNN-issues/ISSUES.md` from OPEN to REVIEWED and
   add one line to `QCNN/memory/progress.md` (human commits these, unless the human explicitly
   allowed write-back and push in the issue text).
@@ -99,8 +99,8 @@ Report delivery (upload to GitHub) — the report is NOT finished until it is on
 - 冻结证据在 QCNN/results/（如 qcnn11_formal_g002_jitter03/、..._xrow_hi/、..._d7/）；
   结论文档是 QCNN/README.md、QCNN11_* 表格与 QCNN10_sign_xrow_收尾对照.md；
   完整判决史在 QCNN/memory/progress.md。
-- 审核包在 QCNN/reviews/QCNN-issues/（ISSUES.md、PROMPTS.md、FINDINGS_TEMPLATE.md、Q-01..Q-04 md）；
-  这四个 P1 issue 是主要审核对象。
+- 审核包在 QCNN/reviews/QCNN-issues/（ISSUES.md、PROMPTS.md、FINDINGS_TEMPLATE.md、R-01..R-04, Q-05..Q-12 md）；
+  这些待审条目是主要审核对象（R-01..R-04 来自首轮 issue #1）。
 - 文档里已写死的边界：exact 保真度核是 statevector oracle（不是公平基线）；histogram 核是退化估计器
   （2^18 bin）；xrow 臂是非局域诊断臂、不是公平优势声明；1/25 是“仅测量次数”口径
   （不含 2 份态与 36 比特 SWAP 电路开销）；4x4 不做规模扩展。
@@ -120,15 +120,15 @@ Report delivery (upload to GitHub) — the report is NOT finished until it is on
 
 输出固定格式（模板见 QCNN/reviews/QCNN-issues/FINDINGS_TEMPLATE.md）：
 1. 结论：PASS / FAIL / NEEDS-HUMAN
-2. 发现：逐条 Q-01 .. Q-04，每条含判定（PASS/FAIL/UNSURE）、证据（file:line 或 JSON 路径 + 值）、最小修正建议
+2. 发现：逐条 R-01..R-04, Q-05..Q-12，每条含判定（PASS/FAIL/UNSURE）、证据（file:line 或 JSON 路径 + 值）、最小修正建议
 3. 差异列表（如有）：file:line、期望 vs 观察
 4. 明确列出“没有运行”的内容（脚本、训练、测试、安装）
 5. 不超过 10 行的 QCNN pilot 内容摘要 + 给维护者的问题（如有）
 
 【写完后必须上传到 GitHub】报告没贴到 GitHub 等于没做完：
 - 把整份报告作为评论发回发起本次任务的 GitHub issue：
-  gh issue comment <issue编号> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_Q-xx.md
-- 若你拿不到 gh / GitHub 权限：把报告存到本地 QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md，
+  gh issue comment <issue编号> --repo shuixingai/ssh-hubbard-machine-learning --body-file findings_issue-<N>.md
+- 若你拿不到 gh / GitHub 权限：把报告存到本地 QCNN/reviews/QCNN-issues/findings/findings_issue-<N>.md，
   并明确提示“请人把它粘到该 issue 的评论里”；
 - 然后把 QCNN/reviews/QCNN-issues/ISSUES.md 对应行状态从 OPEN 改为 REVIEWED，并在
   QCNN/memory/progress.md 追加一行（由人提交；除非你在 issue 里明确写了“允许写回并 push”）；
@@ -142,7 +142,7 @@ Report delivery (upload to GitHub) — the report is NOT finished until it is on
 - **Report goes back to GitHub.** The reviewer's report must be pasted back into the GitHub issue
   that produced it (as an issue comment — or filed by the agent with `gh issue comment`); use the
   checklist in `.github/ISSUE_TEMPLATE/agent-static-audit.md`.
-- A local copy, if any, lives at `QCNN/reviews/QCNN-issues/findings/findings_Q-xx.md`; the human
+- A local copy, if any, lives at `QCNN/reviews/QCNN-issues/findings/findings_issue-<N>.md`; the human
   commits that file (and any state change), not the agent.
 - Issue status lives in `QCNN/reviews/QCNN-issues/ISSUES.md` (OPEN → REVIEWED → CLOSED).
 - When a finding is accepted and a doc/code change lands, flip that row to CLOSED in `ISSUES.md`
